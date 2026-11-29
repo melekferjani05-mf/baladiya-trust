@@ -53,3 +53,73 @@ class QuadraticFundingMathSkill:
             ),
             "budget_limited": requested_matching > municipal_budget
         }
+
+    def allocate_budget(self, projects: dict,
+                        municipal_budget: float) -> dict:
+
+        from decimal import Decimal, ROUND_DOWN
+
+        if not math.isfinite(municipal_budget) or municipal_budget < 0:
+            raise ValueError("Invalid municipal budget")
+
+        budget = Decimal(str(municipal_budget)).quantize(
+            Decimal("0.01"), rounding=ROUND_DOWN
+        )
+
+        results = {}
+
+        for project_id, contributions in projects.items():
+            results[project_id] = self.execute(
+                contributions,
+                municipal_budget
+            )
+
+        requested = {
+            project_id: Decimal(str(result["requested_matching"]))
+            for project_id, result in results.items()
+        }
+
+        total_requested = sum(requested.values(), Decimal("0"))
+
+        budget_limited = total_requested > budget
+
+        factor = (
+            budget / total_requested
+            if budget_limited
+            else Decimal("1")
+        )
+
+        allocations = {
+            project_id: (amount * factor).quantize(
+                Decimal("0.01"), rounding=ROUND_DOWN
+            )
+            for project_id, amount in requested.items()
+        }
+
+        total_allocated = sum(allocations.values(), Decimal("0"))
+
+        for project_id, result in results.items():
+            approved = allocations[project_id]
+
+            result["approved_matching"] = float(approved)
+
+            result["total_funding"] = round(
+                result["total_contributions"] + float(approved), 2
+            )
+
+            result["budget_limited"] = (
+                approved < requested[project_id]
+            )
+
+            result.pop("remaining_budget", None)
+
+        return {
+            "skill": self.skill_name,
+            "projects_count": len(projects),
+            "municipal_budget": float(budget),
+            "total_requested_matching": float(total_requested),
+            "total_allocated_matching": float(total_allocated),
+            "remaining_budget": float(budget - total_allocated),
+            "budget_limited": budget_limited,
+            "projects": results
+        }
