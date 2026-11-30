@@ -1,0 +1,182 @@
+
+from mcp.server.fastmcp import FastMCP
+
+from agent.skills.darja_proposal_clusterer import (
+    DarjaProposalClustererSkill
+)
+from agent.skills.quadratic_funding import (
+    QuadraticFundingMathSkill
+)
+from agent.skills.project_cost_estimator import (
+    ProjectCostEstimator
+)
+from agent.skills.proposal_deduplication import (
+    ProposalDeduplicator
+)
+
+
+mcp = FastMCP("BaladiyaTreasuryMCP")
+
+
+MUNICIPAL_POLICIES = {
+    "Kasserine": {
+        "available_budget": 50000,
+        "currency": "TND",
+        "allowed_categories": [
+            "ROADS", "LIGHTING", "WASTE", "EDUCATION"
+        ],
+        "requires_human_approval": True,
+        "data_source": "SIMULATED"
+    },
+    "Tunis": {
+        "available_budget": 100000,
+        "currency": "TND",
+        "allowed_categories": [
+            "ROADS", "LIGHTING", "WASTE", "EDUCATION"
+        ],
+        "requires_human_approval": True,
+        "data_source": "SIMULATED"
+    }
+}
+
+
+# ==========================
+# MCP RESOURCES
+# ==========================
+
+@mcp.resource("baladiya://municipality/{municipality}/budget-policy")
+def get_municipal_policy(municipality: str) -> dict:
+    """Return the municipal budget and funding rules."""
+
+    municipality = municipality.strip().title()
+
+    if municipality not in MUNICIPAL_POLICIES:
+        raise ValueError("Unknown municipality")
+
+    return {
+        "municipality": municipality,
+        **MUNICIPAL_POLICIES[municipality]
+    }
+
+@mcp.resource("baladiya://public-works/unit-costs")
+def get_public_works_unit_costs() -> dict:
+    """Return simulated reference costs for public works."""
+
+    return {
+        "currency": "TND",
+        "data_source": "SIMULATED",
+        "requires_human_review": True,
+        "unit_costs": {
+            category: ProjectCostEstimator().estimate(
+                category, 1
+            )
+            for category in [
+                "ROADS",
+                "LIGHTING",
+                "WASTE",
+                "EDUCATION"
+            ]
+        }
+    }
+
+
+
+
+
+# ==========================
+# MCP TOOLS
+# ==========================
+
+@mcp.tool()
+def get_municipal_budget(municipality: str) -> dict:
+    """Consult the available municipal budget."""
+
+    return get_municipal_policy(municipality)
+
+
+@mcp.tool()
+def analyze_citizen_proposal(
+    text: str,
+    municipality: str
+) -> dict:
+    """Analyze a citizen proposal in Tunisian Darja."""
+
+    return DarjaProposalClustererSkill().execute_semantic(
+        text, municipality
+    )
+
+
+@mcp.tool()
+def calculate_quadratic_funding(
+    projects: dict[str, list[float]],
+    municipality: str
+) -> dict:
+    """Simulate quadratic funding for municipal projects."""
+
+    policy = get_municipal_policy(municipality)
+
+    result = QuadraticFundingMathSkill().allocate_budget(
+        projects,
+        policy["available_budget"]
+    )
+
+    result["municipality"] = policy["municipality"]
+    result["requires_human_approval"] = True
+    result["data_source"] = "SIMULATED"
+
+    return result
+
+
+@mcp.tool()
+def estimate_project_cost(
+    category: str,
+    quantity: float
+) -> dict:
+    """Estimate a public works project cost."""
+
+    return ProjectCostEstimator().estimate(
+        category, quantity
+    )
+
+
+@mcp.tool()
+def compare_citizen_proposals(
+    proposal_a: dict,
+    proposal_b: dict
+) -> dict:
+    """Detect potential duplicate citizen proposals."""
+
+    return ProposalDeduplicator().compare(
+        proposal_a, proposal_b
+    )
+
+
+# ==========================
+# MCP PROMPTS
+# ==========================
+
+@mcp.prompt()
+def municipal_auditor_prompt(municipality: str) -> str:
+    """System instructions for the municipal AI agent."""
+
+    return (
+        f"You are the Baladiya-Trust municipal AI "
+        f"auditor for {municipality}, Tunisia. "
+        "Understand citizen proposals in Tunisian Darja. "
+        "Detect potential duplicate proposals. "
+        "Estimate project costs using the provided tools. "
+        "Respect the municipal budget constraints. "
+        "Apply quadratic funding fairly. "
+        "Never invent financial or geographic data. "
+        "Require human approval before any financial "
+        "decision or release of public funds. "
+        "Never treat simulated data as official data."
+    )
+
+
+# ==========================
+# SERVER STARTUP
+# ==========================
+
+if __name__ == "__main__":
+    mcp.run(transport="stdio")
