@@ -28,3 +28,4 @@ broadcast/
 .vscode/
 .idea/
 *.swp
+/tests/test_voice.m4a
