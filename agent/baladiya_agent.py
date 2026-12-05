@@ -3,6 +3,8 @@ import json
 import os
 import sys
 
+from agent.skill_context_loader import SkillContextLoader
+
 from typing import TypedDict
 from pprint import pprint
 
@@ -40,6 +42,9 @@ class BaladiyaAgentState(TypedDict, total=False):
     correction_attempts: int
     original_funding_result: dict
     human_decision: dict
+    skill_registry: dict
+    context_trace: list[str]
+    global_context_size: int
 
     transcription: dict
     parsed_proposal: dict
@@ -150,21 +155,36 @@ async def intake_node(state: BaladiyaAgentState) -> dict:
 
     if not text:
         raise ValueError("Citizen proposal is empty")
+    loader = SkillContextLoader()
+    global_context = loader.load_global_context()
+    registry = loader.discover_skills()
 
+    
     return {
         "municipality": municipality,
         "darja_input": text,
         "transcription": transcription,
         "skills_trace": trace,
+        "skill_registry": registry,
+        "global_context_size": len(global_context),
+        "context_trace": ["AGENTS.md"],
         "status": "RECEIVED"
     }
+
 
 
 # ==========================
 # NODE 2: PROPOSAL ANALYSIS
 # ==========================
 
+
 async def analysis_node(state: BaladiyaAgentState) -> dict:
+
+    loader = SkillContextLoader()
+
+    loader.activate_skill(
+        "darja-proposal-clusterer"
+    )
 
     result = await call_mcp_tool(
         "analyze_citizen_proposal",
@@ -176,6 +196,9 @@ async def analysis_node(state: BaladiyaAgentState) -> dict:
 
     return {
         "parsed_proposal": result,
+        "context_trace": state["context_trace"] + [
+            "darja-proposal-clusterer/SKILL.md"
+        ],
         "skills_trace": state["skills_trace"] + [
             "FastMCP::analyze_citizen_proposal"
         ],
@@ -281,7 +304,10 @@ async def funding_node(state: BaladiyaAgentState) -> dict:
                 "Project ID or citizen contributions missing."
             )
         }
-
+    loader = SkillContextLoader()
+    loader.activate_skill(
+        "quadratic-funding"
+    )
     result = await call_mcp_tool(
         "calculate_quadratic_funding",
         {
@@ -311,6 +337,9 @@ async def funding_node(state: BaladiyaAgentState) -> dict:
 
     return {
         "funding_result": result,
+        "context_trace": state["context_trace"] + [
+            "quadratic-funding/SKILL.md"
+        ],
         "skills_trace": state["skills_trace"] + [
             "FastMCP::calculate_quadratic_funding"
         ],

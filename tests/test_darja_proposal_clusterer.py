@@ -148,3 +148,64 @@ def test_semantic_empty_proposal(skill):
 
     client.chat.completions.create.assert_not_called()
 
+def test_progressive_context_in_groq_prompt():
+
+    from unittest.mock import Mock
+
+    from agent.skill_context_loader import SkillContextLoader
+    from agent.skills.darja_proposal_clusterer import (
+        DarjaProposalClustererSkill
+    )
+
+    client = Mock()
+
+    choice = Mock()
+
+    choice.message.content = (
+        '{"category": "ROADS", '
+        '"summary_fr": "Reparation des routes", '
+        '"intent": "repair"}'
+    )
+
+    client.chat.completions.create.return_value.choices = [
+        choice
+    ]
+
+    result = DarjaProposalClustererSkill().execute_semantic(
+        "Fama barcha 7ofrat fel kayes",
+        "Kasserine",
+        client=client
+    )
+
+    arguments = (
+        client.chat.completions.create.call_args.kwargs
+    )
+
+    messages = arguments["messages"]
+
+    system_prompt = messages[0]["content"]
+
+    loader = SkillContextLoader()
+
+    assert loader.load_global_context() in system_prompt
+
+    assert loader.activate_skill(
+        "darja-proposal-clusterer"
+    ) in system_prompt
+
+    assert loader.activate_skill(
+        "quadratic-funding"
+    ) not in system_prompt
+
+    assert messages[0]["role"] == "system"
+
+    assert messages[1]["role"] == "user"
+
+    assert messages[1]["content"] == (
+        "Fama barcha 7ofrat fel kayes"
+    )
+
+    assert result["category"] == "ROADS"
+
+    assert result["fallback_used"] is False
+

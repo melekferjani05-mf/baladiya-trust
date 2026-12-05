@@ -1,5 +1,6 @@
-
 from dataclasses import dataclass
+
+from agent.skill_context_loader import SkillContextLoader
 
 
 @dataclass
@@ -18,18 +19,19 @@ class DarjaProposalClustererSkill:
         categories = {
             "ROADS": [
                 "kayes", "kayas", "kiyes", "route",
-                "chaussée", "nid-de-poule", "طريق"
+                "chaussée", "nid-de-poule", "طريق",
+                "7ofra", "حفرة", "حفرات"
             ],
             "LIGHTING": [
                 "dhaw", "4aw", "éclairage",
                 "lampadaire", "lumière", "ضو"
             ],
             "WASTE": [
-                "zebla", "zebla", "déchets",
+                "zebla", "déchets",
                 "poubelle", "ordures", "زبلة"
             ],
             "EDUCATION": [
-                "madrassa", "école", "makteb"
+                "madrassa", "école", "makteb",
                 "lycée", "salle de classe", "مدرسة"
             ]
         }
@@ -46,9 +48,11 @@ class DarjaProposalClustererSkill:
             "municipality": municipality,
             "category": category,
             "original_text": raw_text,
-            "cluster_key": f"{municipality.lower()}_{category.lower()}"
+            "cluster_key": (
+                f"{municipality.lower()}_{category.lower()}"
+            )
         }
-    
+
     def execute_semantic(self, raw_text: str,
                          municipality: str = "Kasserine",
                          client=None) -> dict:
@@ -64,10 +68,38 @@ class DarjaProposalClustererSkill:
             "EDUCATION", "OTHER"
         }
 
-        system_prompt = """
+        # ==========================
+        # PROGRESSIVE CONTEXT LOADING
+        # ==========================
+
+        loader = SkillContextLoader()
+
+        global_context = loader.load_global_context()
+
+        skill_context = loader.activate_skill(
+            "darja-proposal-clusterer"
+        )
+
+        # ==========================
+        # SYSTEM PROMPT
+        # ==========================
+
+        system_prompt = f"""
         You are a Tunisian municipal proposal analyst
         specialized in Tunisian Darja, Arabizi,
         Arabic and French.
+
+        GLOBAL AGENT INSTRUCTIONS:
+
+        {global_context}
+
+        ACTIVATED SKILL INSTRUCTIONS:
+
+        {skill_context}
+
+        CURRENT TASK:
+
+        Classify the citizen proposal for {municipality}.
 
         Tunisian vocabulary:
         - 7ofra: pothole
@@ -98,7 +130,10 @@ class DarjaProposalClustererSkill:
 
         try:
             if client is None:
-                client = Groq(timeout=15.0, max_retries=1)
+                client = Groq(
+                    timeout=15.0,
+                    max_retries=1
+                )
 
             response = client.chat.completions.create(
                 model="openai/gpt-oss-120b",
@@ -154,4 +189,3 @@ class DarjaProposalClustererSkill:
             result["fallback_used"] = True
 
             return result
-

@@ -542,3 +542,47 @@ def test_postgresql_persistence(
         )
     else:
         asyncio.run(scenario())
+
+
+def test_context_loading_normal_workflow(
+    initial_state, config, mock_mcp
+):
+
+    agent = ba.build_baladiya_agent()
+
+    result = asyncio.run(
+        agent.ainvoke(initial_state, config=config)
+    )
+
+    assert result["context_trace"] == [
+        "AGENTS.md",
+        "darja-proposal-clusterer/SKILL.md",
+        "quadratic-funding/SKILL.md"
+    ]
+
+
+def test_context_loading_duplicate_workflow(
+    initial_state, config, mock_mcp
+):
+
+    initial_state["existing_proposals"][0][
+        "category"
+    ] = "ROADS"
+
+    agent = ba.build_baladiya_agent()
+
+    result = asyncio.run(
+        agent.ainvoke(initial_state, config=config)
+    )
+
+    assert result["status"] == "REQUIRES_REVIEW"
+
+    assert result["context_trace"] == [
+        "AGENTS.md",
+        "darja-proposal-clusterer/SKILL.md"
+    ]
+
+    assert (
+        "quadratic-funding/SKILL.md"
+        not in result["context_trace"]
+    )
