@@ -1,12 +1,17 @@
-from django.contrib import admin
-from django.urls import path, include
-from rest_framework_simplejwt.views import TokenRefreshView
-from core.views import RegisterView, LoginView
+from rest_framework.routers import DefaultRouter
+from core.views import (
+    MunicipalityViewSet, MunicipalBudgetViewSet, ProposalViewSet, VoteViewSet,
+    ContributionViewSet, PublicWorkProjectViewSet, MilestoneViewSet, AgentWorkflowResultViewSet,
+)
 
-urlpatterns = [
-    path("admin/", admin.site.urls),
-    path("api/auth/register/", RegisterView.as_view(), name="register"),
-    path("api/auth/login/", LoginView.as_view(), name="login"),
-    path("api/auth/refresh/", TokenRefreshView.as_view(), name="refresh"),
-    path("api/v1/", include("core.urls")),
-]
+router = DefaultRouter()
+router.register("municipalities", MunicipalityViewSet)
+router.register("budgets", MunicipalBudgetViewSet)
+router.register("proposals", ProposalViewSet)
+router.register("votes", VoteViewSet)
+router.register("contributions", ContributionViewSet)
+router.register("projects", PublicWorkProjectViewSet)
+router.register("milestones", MilestoneViewSet)
+router.register("agent-results", AgentWorkflowResultViewSet)
+
+urlpatterns = router.urls
