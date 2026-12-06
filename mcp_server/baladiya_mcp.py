@@ -1,4 +1,4 @@
-
+from backend.tunisovereign_core.baladiya_ml import detect_anomaly
 from mcp.server.fastmcp import FastMCP
 
 from agent.skills.darja_proposal_clusterer import (
@@ -173,6 +173,12 @@ def municipal_auditor_prompt(municipality: str) -> str:
         "Never treat simulated data as official data."
     )
 
+
+@mcp.tool()
+def detect_project_anomaly(telemetry: dict) -> dict:
+    """Detect anomalies in municipal construction projects."""
+
+    return detect_anomaly(telemetry)
 
 # ==========================
 # SERVER STARTUP

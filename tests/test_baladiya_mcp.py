@@ -150,13 +150,16 @@ async def check_mcp_protocol():
             tools = await session.list_tools()
             tool_names = {tool.name for tool in tools.tools}
 
+            
             assert tool_names == {
                 "get_municipal_budget",
                 "analyze_citizen_proposal",
                 "calculate_quadratic_funding",
                 "estimate_project_cost",
-                "compare_citizen_proposals"
+                "compare_citizen_proposals",
+                "detect_project_anomaly"
             }
+
 
             print("\n5 MCP tools discovered")
 

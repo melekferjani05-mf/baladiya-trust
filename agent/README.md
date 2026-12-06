@@ -5,13 +5,14 @@
 
 - Project: TuniSovereign-AI
 - Track 4: Baladiya-Trust
-- Module: SOA — DS2
-- Responsibility: Student 3 — AI Agent, MCP and Agent Skills
+- Module: SOA - DS2
+- Responsibility: AI Agent, MCP and Agent Skills
 
 Baladiya-Trust is a participatory municipal budgeting
 system designed to process citizen proposals in
-Tunisian Darja, estimate public works costs and
-calculate fair municipal funding allocations.
+Tunisian Darja, estimate public works costs,
+calculate fair municipal funding allocations
+and detect construction project anomalies.
 
 ## 2. Implemented Features
 
@@ -22,7 +23,7 @@ calculate fair municipal funding allocations.
 - Semantic duplicate detection.
 - Public works cost estimation.
 - Single-project and multi-project Quadratic Funding.
-- Custom FastMCP server.
+- Custom FastMCP server with six tools.
 - Stateful and cyclic LangGraph orchestration.
 - Conditional workflow routing.
 - Automatic financial self-correction.
@@ -30,6 +31,10 @@ calculate fair municipal funding allocations.
 - Persistent PostgreSQL checkpointing.
 - Progressive Context Loading using AGENTS.md
   and SKILL.md files.
+- Machine Learning integration with Student 2.
+- Construction project anomaly detection.
+- Conditional funding interruption when anomalies
+  or ML service errors are detected.
 
 ## 3. Technology Stack
 
@@ -42,6 +47,9 @@ calculate fair municipal funding allocations.
 | Whisper Large V3 | Voice transcription |
 | PostgreSQL | Persistent checkpoints |
 | Psycopg | PostgreSQL connectivity |
+| Scikit-learn | Isolation Forest anomaly detection |
+| NumPy | Numerical processing |
+| Pandas | Telemetry data processing |
 | Pytest | Automated testing |
 | Git / GitHub | Version control |
 
@@ -54,7 +62,10 @@ flowchart TD
     C --> D[Deduplication]
     D --> E{Review required?}
     E -->|Yes| R[Requires Review]
-    E -->|No| F[Municipal Budget]
+    E -->|No| ML[Anomaly Detection]
+    ML --> Q{ML verification}
+    Q -->|Anomaly or error| R
+    Q -->|No anomaly or no telemetry| F[Municipal Budget]
     F --> G[Cost Estimation]
     G --> H[Quadratic Funding]
     H --> I{Policy Gate}
@@ -71,9 +82,14 @@ flowchart TD
 
 The workflow is implemented using LangGraph StateGraph.
 
+The agent contains ten processing nodes.
+
 The Policy Gate and Self-Correction nodes form a
 bounded cyclic workflow with a maximum of two
 automatic correction attempts.
+
+The Anomaly Detection node integrates the Machine
+Learning module developed by Student 2.
 
 ## 5. Agent Skills
 
@@ -112,7 +128,8 @@ multiple projects.
 - SkillContextLoader
 
 The ZKSoulboundResidencyVoterSkill belongs to the
-residency verification and blockchain integration module.
+residency verification and blockchain integration
+module and remains to be integrated.
 
 ## 6. Custom FastMCP Server
 
@@ -132,6 +149,7 @@ Transport: stdio
 - calculate_quadratic_funding
 - estimate_project_cost
 - compare_citizen_proposals
+- detect_project_anomaly
 
 ### Prompt
 
@@ -139,6 +157,10 @@ Transport: stdio
 
 LangGraph communicates with FastMCP through a real
 MCP client session using a separate server process.
+
+The detect_project_anomaly tool connects the
+agent to the Machine Learning module developed
+by Student 2.
 
 ## 7. Progressive Context Loading
 
@@ -165,7 +187,7 @@ The reviewer may approve or reject the allocation.
 
 Execution resumes using Command(resume=...).
 
-Possible final decisions:
+Possible final statuses:
 
 - HUMAN_APPROVED
 - HUMAN_REJECTED
@@ -173,6 +195,13 @@ Possible final decisions:
 
 Human approval validates a simulation only.
 No real public funds are released.
+
+Potential duplicates, detected anomalies and ML
+service errors stop the workflow with the
+REQUIRES_REVIEW status.
+
+These cases require external human review and
+do not currently use a resumable approval interrupt.
 
 ## 9. Installation
 
@@ -209,6 +238,10 @@ calculates funding, corrects excessive municipal
 matching and requests human approval.
 
 Enter yes or no when prompted.
+
+When no construction telemetry is provided,
+the anomaly detection step is marked NOT_CHECKED
+and the funding workflow continues.
 
 ## 11. PostgreSQL Persistence
 
@@ -287,15 +320,20 @@ Run the complete suite:
 | Voice Transcription | 8 |
 | FastMCP | 8 |
 | LangGraph | 12 |
+| ML Conditional Workflow | 5 |
 | PostgreSQL Persistence | 1 |
 | Skill Context Loader | 5 |
-| TOTAL | 82 |
+| TOTAL | 87 |
 
 The test suite includes unit tests, mocked LLM calls,
-real MCP communication and PostgreSQL integration.
+real MCP communication, conditional ML routing
+and PostgreSQL integration.
 
 Without the optional PostgreSQL test, the expected
-result is 81 passed and 1 skipped.
+result is 86 passed and 1 skipped.
+
+With PostgreSQL testing enabled, the validated
+result is 87 passed.
 
 ## 14. Security and Transparency
 
@@ -306,24 +344,205 @@ result is 81 passed and 1 skipped.
 - Financial self-correction is deterministic.
 - Original funding calculations are preserved.
 - Real fund transfers are disabled.
+- Detected ML anomalies block the funding workflow.
+- ML service errors require human review.
+- Missing telemetry is explicitly reported as NOT_CHECKED.
 
-## 15. Current Limitations and Integration
+## 15. Machine Learning Integration — Student 2
 
-Municipal budgets, unit costs and demonstration
-contributions are simulated.
+The LangGraph agent integrates the anomaly detection
+module developed by Student 2.
+
+### Source Components
+
+    backend/tunisovereign_core/baladiya_ml.py
+    simulator/baladiya_simulator.py
+
+### Algorithms
+
+- Isolation Forest.
+- Rolling Z-Score.
+- Construction progress forecasting.
+
+### Integration Architecture
+
+    LangGraph
+        |
+        v
+    FastMCP Client
+        |
+        v
+    detect_project_anomaly
+        |
+        v
+    Student 2 ML Module
+        |
+        v
+    Anomaly Report
+        |
+        v
+    Conditional Workflow Routing
+
+The original Machine Learning algorithm developed
+by Student 2 has been preserved.
+
+### Input Parameters
+
+| Parameter | Type | Description |
+|---|---|---|
+| chantier_code | str | Construction site identifier |
+| latitude | float | GPS latitude |
+| longitude | float | GPS longitude |
+| avancement_pct | float | Construction progress percentage |
+| budget_verse_pct | float | Disbursed budget percentage |
+| depense_jour_tnd | float | Daily expenditure in TND |
+
+### Output Parameters
+
+| Parameter | Description |
+|---|---|
+| chantier_code | Construction site identifier |
+| is_anomaly | Anomaly detection result |
+| anomaly_type | Detected anomaly category |
+| severity | Anomaly severity |
+| anomaly_score | Isolation Forest score |
+| ecart_avancement | Difference between budget and progress |
+| distance_km | GPS distance |
+| depense_ratio | Expenditure ratio |
+| zscore_depense | Expenditure Z-Score |
+| avancement_prevu_7j | Seven-day progress forecast |
+
+The LangGraph anomaly_report field exposes these
+results for future dashboard integration.
+
+### Conditional Routing
+
+| Scenario | Report Status | Decision |
+|---|---|---|
+| No telemetry | NOT_CHECKED | Continue |
+| No anomaly | NO_ANOMALY_DETECTED | Continue |
+| Anomaly detected | ANOMALY_DETECTED | Stop |
+| ML service failure | ERROR | Stop |
+| Invalid ML response | ERROR | Stop |
+
+Blocked workflows return the REQUIRES_REVIEW
+status before executing funding calculations.
+
+### Windows Compatibility
+
+The ML module is imported before the FastMCP
+server starts to avoid the blocking behavior
+observed during scientific library imports
+inside MCP tool execution on Windows.
+
+### Demonstration
+
+Run:
+
+    python -m agent.baladiya_ml_demo
+
+Simulated construction telemetry:
+
+| Indicator | Value |
+|---|---|
+| Construction site | TUN-ECL-001 |
+| Latitude | 36.80 |
+| Longitude | 10.18 |
+| Construction progress | 20% |
+| Disbursed budget | 60% |
+| Daily expenditure | 3000 TND |
+| Budget-progress difference | 40 percentage points |
+
+Expected detection result:
+
+    is_anomaly: True
+    anomaly_type: RETARD_TRANCHE
+    severity: CRITICAL
+    status: ANOMALY_DETECTED
+
+Final agent status:
+
+    REQUIRES_REVIEW
+
+The agent stops the workflow before calculating
+municipal funding.
+
+### Validation
+
+- Independent execution of the ML module.
+- Direct execution of the FastMCP anomaly tool.
+- Real MCP client-server communication.
+- LangGraph conditional anomaly routing.
+- Five additional automated tests.
+- End-to-end simulated ML demonstration.
+- Complete test suite: 87 passed.
+
+## 16. Dashboard Integration — Student 5
+
+The main Python entry point is:
+
+    from agent.baladiya_agent import build_baladiya_agent
+
+The agent exposes structured workflow results:
+
+- parsed_proposal
+- deduplication_report
+- anomaly_report
+- municipal_policy
+- cost_estimation
+- original_funding_result
+- funding_result
+- policy_report
+- human_decision
+- context_trace
+- skills_trace
+- status
+- final_explanation
+
+These fields can be used by the dashboard to
+display proposal categories, anomaly alerts,
+financial indicators, execution traces and
+human approval decisions.
+
+The dashboard must support the LangGraph
+interrupt/resume mechanism using the same thread ID.
+
+GraphQL endpoints and dashboard integration
+remain collective integration tasks.
+
+## 17. Current Limitations and Integration
+
+Municipal budgets, unit costs, demonstration
+contributions and ML telemetry are simulated.
 
 The current LangGraph financial correction handles
 one project at a time.
+
+The anomaly detection module has been integrated
+and tested on simulated construction telemetry.
+
+Persistent inspection history, telemetry-to-project
+association and retrieval of real telemetry
+remain to be implemented.
+
+The current MCP client starts a separate server
+process for each tool call. Consequently, ML
+in-memory history is not guaranteed to persist
+between calls.
 
 The following collective integrations remain required:
 
 - Django REST API and database integration.
 - Authenticated municipal reviewer roles.
-- ML anomaly verification.
-- gRPC telemetry integration.
+- Real municipal budgets and citizen contributions.
+- Real gRPC telemetry retrieval.
+- Persistent ML inspection history.
 - ZK residency verification.
+- Third Agent Skill integration.
 - Blockchain commitments.
-- Dashboard and n8n integration.
+- Dashboard and GraphQL integration.
+- WebSockets or SSE event integration.
+- n8n automation.
 - Complete Docker deployment.
 
 These modules must be connected and tested before

@@ -50,10 +50,13 @@ class BaladiyaAgentState(TypedDict, total=False):
     parsed_proposal: dict
     municipal_policy: dict
     cost_estimation: dict
+    telemetry: dict
+    anomaly_report: dict
 
     skills_trace: list[str]
     status: str
     final_explanation: str
+
 
 
 # ==========================
@@ -204,6 +207,92 @@ async def analysis_node(state: BaladiyaAgentState) -> dict:
         ],
         "status": "ANALYZED"
     }
+
+
+async def anomaly_detection_node(
+    state: BaladiyaAgentState
+) -> dict:
+
+    telemetry = state.get("telemetry")
+
+    if telemetry is None:
+        return {
+            "anomaly_report": {
+                "status": "NOT_CHECKED",
+                "is_anomaly": None,
+                "reason": "No construction telemetry provided"
+            },
+            "skills_trace": state["skills_trace"] + [
+                "AnomalyDetection::Skipped"
+            ]
+        }
+
+    try:
+        result = await call_mcp_tool(
+            "detect_project_anomaly",
+            {
+                "telemetry": telemetry
+            }
+        )
+
+        if type(result.get("is_anomaly")) is not bool:
+            raise ValueError("Invalid ML response")
+
+    except Exception:
+        return {
+            "anomaly_report": {
+                "status": "ERROR",
+                "is_anomaly": None
+            },
+            "skills_trace": state["skills_trace"] + [
+                "AnomalyDetection::Error"
+            ],
+            "status": "REQUIRES_REVIEW",
+            "final_explanation": (
+                "ML verification failed. "
+                "Human review is required."
+            )
+        }
+
+    trace = state["skills_trace"] + [
+        "FastMCP::detect_project_anomaly"
+    ]
+
+    if result["is_anomaly"]:
+        return {
+            "anomaly_report": {
+                **result,
+                "status": "ANOMALY_DETECTED"
+            },
+            "skills_trace": trace,
+            "status": "REQUIRES_REVIEW",
+            "final_explanation": (
+                "Anomaly detected: "
+                f"{result.get('anomaly_type')}. "
+                "Human review is required."
+            )
+        }
+
+    return {
+        "anomaly_report": {
+            **result,
+            "status": "NO_ANOMALY_DETECTED"
+        },
+        "skills_trace": trace
+    }
+
+def route_after_anomaly(state: BaladiyaAgentState) -> str:
+
+    report = state.get("anomaly_report", {})
+
+    if report.get("status") in (
+        "NOT_CHECKED",
+        "NO_ANOMALY_DETECTED"
+    ):
+        return "continue"
+
+    return "review"
+
 
 
 # ==========================
@@ -853,6 +942,7 @@ def build_baladiya_agent(checkpointer=None):
     graph.add_node("intake", intake_node)
     graph.add_node("analysis", analysis_node)
     graph.add_node("deduplication", deduplication_node)
+    graph.add_node("anomaly_detection", anomaly_detection_node)
     graph.add_node("budget", budget_node)
     graph.add_node("estimation", estimation_node)
     graph.add_node("funding", funding_node)
@@ -864,14 +954,25 @@ def build_baladiya_agent(checkpointer=None):
     graph.add_edge("intake", "analysis")
     graph.add_edge("analysis", "deduplication")
 
+
     graph.add_conditional_edges(
         "deduplication",
         route_after_deduplication,
+        {
+            "continue": "anomaly_detection",
+            "review": END
+        }
+    )
+
+    graph.add_conditional_edges(
+        "anomaly_detection",
+        route_after_anomaly,
         {
             "continue": "budget",
             "review": END
         }
     )
+
 
     graph.add_edge("budget", "estimation")
     graph.add_edge("estimation", "funding")

@@ -586,3 +586,115 @@ def test_context_loading_duplicate_workflow(
         "quadratic-funding/SKILL.md"
         not in result["context_trace"]
     )
+
+def test_ml_without_telemetry(
+    initial_state, config, mock_mcp
+):
+    initial_state.pop("telemetry", None)
+
+    agent = ba.build_baladiya_agent()
+
+    result = asyncio.run(
+        agent.ainvoke(initial_state, config=config)
+    )
+
+    assert result["anomaly_report"]["status"] == "NOT_CHECKED"
+    assert "__interrupt__" in result
+
+
+@pytest.mark.parametrize(
+    "ml_response, expected_status, blocked",
+    [
+        (
+            {
+                "is_anomaly": False,
+                "severity": "NORMAL"
+            },
+            "NO_ANOMALY_DETECTED",
+            False
+        ),
+        (
+            {
+                "is_anomaly": True,
+                "anomaly_type": "RETARD_TRANCHE",
+                "severity": "CRITICAL"
+            },
+            "ANOMALY_DETECTED",
+            True
+        ),
+        (
+            RuntimeError("ML service unavailable"),
+            "ERROR",
+            True
+        ),
+        (
+            {"is_anomaly": "invalid"},
+            "ERROR",
+            True
+        )
+    ]
+)
+def test_ml_conditional_workflow(
+    initial_state, config, mock_mcp,
+    monkeypatch, ml_response,
+    expected_status, blocked
+):
+
+    initial_state["telemetry"] = {
+        "chantier_code": "TUN-ECL-001",
+        "latitude": 36.80,
+        "longitude": 10.18,
+        "avancement_pct": 20,
+        "budget_verse_pct": 60,
+        "depense_jour_tnd": 3000
+    }
+
+    previous_mcp = ba.call_mcp_tool
+
+    calls = []
+
+    async def fake_mcp(tool_name, arguments):
+
+        calls.append(tool_name)
+
+        if tool_name == "detect_project_anomaly":
+
+            assert arguments["telemetry"] == (
+                initial_state["telemetry"]
+            )
+
+            if isinstance(ml_response, Exception):
+                raise ml_response
+
+            return ml_response
+
+        return await previous_mcp(
+            tool_name, arguments
+        )
+
+    monkeypatch.setattr(
+        ba, "call_mcp_tool", fake_mcp
+    )
+
+    agent = ba.build_baladiya_agent()
+
+    result = asyncio.run(
+        agent.ainvoke(initial_state, config=config)
+    )
+
+    assert result["anomaly_report"]["status"] == (
+        expected_status
+    )
+
+    assert "detect_project_anomaly" in calls
+
+    if blocked:
+        assert result["status"] == "REQUIRES_REVIEW"
+        assert "get_municipal_budget" not in calls
+        assert "calculate_quadratic_funding" not in calls
+        assert "__interrupt__" not in result
+
+    else:
+        assert "get_municipal_budget" in calls
+        assert "calculate_quadratic_funding" in calls
+        assert "__interrupt__" in result
