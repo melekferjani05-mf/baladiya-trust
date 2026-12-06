@@ -170,6 +170,36 @@ def train_default_engine() -> BaladiyaAnomalyEngine:
     return BaladiyaAnomalyEngine().fit(df)
 
 
+# ---------------------------------------------------------------------------
+# Point d'entrée simple pour les autres modules (agent LangGraph, MCP, Django, dashboard)
+# ---------------------------------------------------------------------------
+_ENGINE: BaladiyaAnomalyEngine | None = None
+
+
+def get_engine() -> BaladiyaAnomalyEngine:
+    """Moteur partagé, entraîné une seule fois au premier appel (~1-2 s)."""
+    global _ENGINE
+    if _ENGINE is None:
+        _ENGINE = train_default_engine()
+    return _ENGINE
+
+
+def detect_anomaly(packet: dict) -> dict:
+    """
+    Analyse UN relevé de chantier et renvoie le diagnostic.
+
+    Entrée (dict) :
+        chantier_code (str), latitude (float), longitude (float),
+        avancement_pct (float 0-100), budget_verse_pct (float 0-100), depense_jour_tnd (float)
+        [governorate, iso_timestamp : optionnels]
+    Sortie (dict) :
+        is_anomaly (bool), anomaly_type (AUCUNE / RETARD_TRANCHE / GPS_HORS_SITE / PIC_DEPENSES / ATYPIQUE),
+        severity (LOW / MEDIUM / CRITICAL), anomaly_score (float, < 0 = anormal),
+        ecart_avancement, distance_km, depense_ratio, zscore_depense, avancement_prevu_7j
+    """
+    return get_engine().score_packet(packet)
+
+
 def run_benchmark() -> pd.DataFrame:
     """Entraîne sur un jeu (seed 42) et évalue sur un AUTRE jeu (seed 7) -> évaluation honnête."""
     train = add_features(simulate(seed=42))
