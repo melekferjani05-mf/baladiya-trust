@@ -1,0 +1,52 @@
+// ============================================================
+// Baladiya-Trust (Track 4) - Contrat gRPC de télémétrie des chantiers
+// Étudiant 2 : gRPC + simulateur + Machine Learning
+// ============================================================
+syntax = "proto3";
+
+package baladiya;
+
+// Service exposé par le serveur gRPC (port 50051)
+service ChantierTelemetryService {
+  // Client-streaming : le simulateur envoie un FLUX de paquets,
+  // le serveur répond UNE seule fois à la fin (bilan).
+  rpc StreamTelemetry (stream ChantierPacket) returns (IngestAck);
+
+  // Unary : 1 question -> 1 réponse ("ce chantier est-il normal ?")
+  rpc EvaluateChantier (ChantierRequest) returns (EvaluationResponse);
+}
+
+// Un relevé envoyé par un chantier municipal
+message ChantierPacket {
+  string chantier_code     = 1;  // ex : "TUN-ECL-003"
+  string governorate       = 2;  // ex : "Kasserine"
+  double latitude          = 3;  // position GPS de l'inspection / photo
+  double longitude         = 4;
+  double avancement_pct    = 5;  // travaux réalisés (%)
+  double budget_verse_pct  = 6;  // part du budget déjà versée à l'entrepreneur (%)
+  double depense_jour_tnd  = 7;  // dépense déclarée ce jour (TND)
+  string iso_timestamp     = 8;
+  string signature_hmac    = 9;  // signature HMAC-SHA256 (intégrité du paquet)
+}
+
+// Réponse finale du StreamTelemetry
+message IngestAck {
+  int32  accepted_count    = 1;  // paquets acceptés
+  int32  rejected_count    = 2;  // paquets à signature invalide
+  int32  anomaly_count     = 3;  // anomalies détectées
+  bool   anomaly_triggered = 4;  // au moins une anomalie CRITICAL ?
+  repeated string flagged_chantiers = 5;
+}
+
+message ChantierRequest {
+  string chantier_code = 1;
+}
+
+message EvaluationResponse {
+  string chantier_code   = 1;
+  string status          = 2;  // "NORMAL" ou "ANOMALIE"
+  string anomaly_type    = 3;  // RETARD_TRANCHE / GPS_HORS_SITE / PIC_DEPENSES / AUCUNE
+  string severity        = 4;  // LOW / MEDIUM / CRITICAL
+  double anomaly_score   = 5;  // score IsolationForest (plus bas = plus anormal)
+  double avancement_prevu_7j = 6;  // prévision d'avancement dans 7 jours (%)
+}
