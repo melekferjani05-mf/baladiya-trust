@@ -1,70 +1,91 @@
 import hashlib
-import json
 from dataclasses import dataclass
+from contracts.web3_zk_client import BaladiyaWeb3ZKClient
 
 
 @dataclass
-class DarjaDialectParserSkill:
-    '''Skill 1: Parses Tunisian Darja (Arabic/Arabizi/French mix) voice transcripts or SMS into structured intents.'''
-    skill_name: str = "DarjaDialectParserSkill"
+class DarjaDialectExtractionSkill:
+    '''Skill 1: Normalizes Tunisian Darja municipal requests into structured metrics.'''
+    skill_name: str = "DarjaDialectExtractionSkill"
 
-    def execute(self, raw_darja_text: str, default_gov: str = "Kasserine") -> dict:
-        text_lower = raw_darja_text.lower()
-        urgent = any(w in text_lower for w in ["atchan", "habtet", "fuit", "aks", "urgent", "chah", "maach"])
-        gov = default_gov
-        for g in ["kasserine", "sidi bouzid", "gafsa", "kairouan", "tozeur", "sfax", "beja"]:
-            if g in text_lower:
-                gov = g.title().replace(" ", "_")
-                break
+    def execute(self, darja_text: str, governorate: str) -> dict:
+        text_lower = darja_text.lower()
+        priority = "HIGH" if any(k in text_lower for k in ["urgent", "ma9tou3", "khatar", "7ofra"]) else "NORMAL"
         return {
-            "skill": self.skill_name,
-            "detected_dialect": "ar-TN (Tunisian Darja)",
-            "governorate": gov,
-            "intent_type": "URGENT_QUOTA_AND_ANOMALY_CHECK" if urgent else "ROUTINE_STATUS_QUERY",
-            "requested_units": 3200.0 if urgent else 1800.0,
-            "raw_excerpt": raw_darja_text[:120],
+            "governorate": governorate,
+            "normalized_intent": "MUNICIPAL_PUBLIC_WORKS_ALLOCATION",
+            "priority": priority,
+            "raw_darja": darja_text,
         }
 
 
 @dataclass
-class TelemetryAnomalySkill:
-    '''Skill 2: Evaluates incoming sensor/dispensation telemetry using IsolationForest & Z-Score rules.'''
-    skill_name: str = "TelemetryAnomalySkill"
+class NationalSovereigntyComplianceSkill:
+    '''Skill 2: Verifies Tunisian municipal budget caps and INPDP data residency rules.'''
+    skill_name: str = "NationalSovereigntyComplianceSkill"
 
-    def execute(self, moisture_pct: float, temp_c: float, flow_l_min: float) -> dict:
-        is_anomaly = moisture_pct < 35.0 or temp_c > 35.0 or flow_l_min > 175.0
-        severity = "CRITICAL" if (moisture_pct < 30.0 or flow_l_min > 190.0) else ("MEDIUM" if is_anomaly else "LOW")
-        score = round(max(0.05, min(0.99, (45.0 - moisture_pct) / 30.0 + max(0.0, temp_c - 30.0) / 25.0)), 3)
+    def execute(self, approved_units: float, max_quota: float, data_region: str = "TN-SOUSSE-01") -> dict:
+        within_budget = approved_units <= max_quota
+        sovereign_region = data_region.startswith("TN-")
         return {
-            "skill": self.skill_name,
-            "is_anomaly": is_anomaly,
-            "severity": severity,
-            "anomaly_confidence": score,
-            "diagnosis": "Sudden moisture drop + thermal stress detected" if is_anomaly else "Normal operating envelope",
+            "compliant": bool(within_budget and sovereign_region),
+            "within_budget": within_budget,
+            "sovereign_region": sovereign_region,
+            "approved_units": approved_units,
+            "max_quota": max_quota,
         }
 
 
-@dataclass
+class ZKSoulboundResidencyVoterSkill:
+    '''
+    Skill Étudiant 4 : Vérifie l'éligibilité citoyenne via jeton Soulbound (SBT)
+    et génère un nullifier Zero-Knowledge anti-double vote pour Baladiya-Trust.
+    '''
+    skill_name: str = "ZKSoulboundResidencyVoterSkill"
+
+    def __init__(self, rpc_url: str = None):
+        self.client = BaladiyaWeb3ZKClient(rpc_url=rpc_url)
+
+    def execute(
+        self,
+        citizen_id: str,
+        municipality: str,
+        proposal_id: str,
+        residency_verified: bool = True,
+    ) -> dict:
+        if self.client.w3 and self.client.w3.is_connected() and self.client.contract is None:
+            self.client.compile_and_deploy()
+
+        return self.client.verify_voter_residency(
+            citizen_id=citizen_id,
+            municipality=municipality,
+            proposal_id=proposal_id,
+            residency_verified=residency_verified,
+        )
+
+
 class ZKContractSettlementSkill:
-    '''Skill 3: Generates a privacy-preserving ZK salted commitment hash and anchors it on-chain.'''
+    '''Skill 3 (Étudiant 4): Generates a privacy-preserving ZK salted commitment hash and anchors it on-chain.'''
     skill_name: str = "ZKContractSettlementSkill"
 
-    def execute(self, node_code: str, governorate: str, approved_units: float, max_quota: float, thread_id: str) -> dict:
-        assert approved_units <= max_quota, "Cannot generate valid ZK range commitment when approved_units > max_quota"
-        private_witness = f"{node_code}|{approved_units:.2f}|{max_quota:.2f}|tunisovereign-zk-salt-2026"
-        commitment_hash = "0x" + hashlib.sha256(private_witness.encode("utf-8")).hexdigest()
-        tx_payload = f"{commitment_hash}|{governorate}|{thread_id}"
-        simulated_tx_hash = "0x" + hashlib.sha256(tx_payload.encode("utf-8")).hexdigest()
-        return {
-            "skill": self.skill_name,
-            "zk_commitment_hash": commitment_hash,
-            "tx_hash": simulated_tx_hash,
-            "block_number": 1024,
-            "network": "Foundry-Anvil-Local (ChainID 31337)",
-            "public_inputs": {
-                "governorate": governorate,
-                "approved_units": approved_units,
-                "max_quota": max_quota,
-                "quota_compliance_verified": True,
-            },
-        }
+    def __init__(self, rpc_url: str = None):
+        self.client = BaladiyaWeb3ZKClient(rpc_url=rpc_url)
+
+    def execute(
+        self,
+        node_code: str,
+        approved_units: float,
+        max_quota: float,
+        governorate: str = "Kasserine",
+        thread_id: str = "ds2-baladiya-default",
+    ) -> dict:
+        if self.client.w3 and self.client.w3.is_connected() and self.client.contract is None:
+            self.client.compile_and_deploy()
+
+        return self.client.anchor_settlement_on_chain(
+            governorate=governorate,
+            agent_thread_id=thread_id,
+            node_code=node_code,
+            allocated_units=int(approved_units),
+            max_quota_units=int(max_quota),
+        )
