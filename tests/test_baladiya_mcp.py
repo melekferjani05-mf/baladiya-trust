@@ -157,7 +157,8 @@ async def check_mcp_protocol():
                 "calculate_quadratic_funding",
                 "estimate_project_cost",
                 "compare_citizen_proposals",
-                "detect_project_anomaly"
+                "detect_project_anomaly",
+                "simulate_residency_vote"
             }
 
 

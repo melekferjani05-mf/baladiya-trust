@@ -31,9 +31,19 @@ allocations using Quadratic Funding.
 |---|---|---|
 | DarjaProposalClustererSkill | Understand and classify citizen proposals | agent/skills/darja-proposal-clusterer/SKILL.md |
 | QuadraticFundingMathSkill | Calculate fair municipal funding | agent/skills/quadratic-funding/SKILL.md |
+| ZKSoulboundResidencyVoterSkill | Check residency eligibility and register voter nullifiers | agent/skills/zk-soulbound-residency-voter/SKILL.md |
 
-The ZKSoulboundResidencyVoterSkill will be registered
-after integration with the residency verification module.
+The residency voter skill must only be activated
+during an explicit voting operation.
+
+Never register a vote during proposal analysis.
+
+Residency verification must originate from a trusted
+and authenticated source.
+
+Local blockchain results are simulations and must
+not be presented as genuine zero-knowledge proofs.
+
 
 ## Progressive Context Loading
 

@@ -13,6 +13,11 @@ from agent.skills.project_cost_estimator import (
 from agent.skills.proposal_deduplication import (
     ProposalDeduplicator
 )
+from agent.skill_context_loader import SkillContextLoader
+
+from agent.skills.tunisovereign_skills import (
+    ZKSoulboundResidencyVoterSkill
+)
 
 
 mcp = FastMCP("BaladiyaTreasuryMCP")
@@ -179,6 +184,58 @@ def detect_project_anomaly(telemetry: dict) -> dict:
     """Detect anomalies in municipal construction projects."""
 
     return detect_anomaly(telemetry)
+
+
+@mcp.tool()
+def simulate_residency_vote(
+    citizen_id: str,
+    municipality: str,
+    proposal_id: str,
+    residency_verified: bool
+) -> dict:
+    """Simulate a citizen residency vote without blockchain transactions."""
+
+    if not citizen_id.startswith("DEMO-"):
+        raise ValueError("Only demonstration identifiers are allowed")
+
+    if not municipality.strip() or not proposal_id.strip():
+        raise ValueError("Municipality and proposal ID are required")
+
+    loader = SkillContextLoader()
+
+    loader.activate_skill(
+        "zk-soulbound-residency-voter"
+    )
+
+    if residency_verified is not True:
+        return {
+            "eligible": False,
+            "status": "RESIDENCY_REJECTED",
+            "simulation_only": True
+        }
+
+    skill = ZKSoulboundResidencyVoterSkill()
+
+    # Explicit local simulation: no blockchain transaction.
+    skill.client.w3 = None
+
+    result = skill.execute(
+        citizen_id=citizen_id,
+        municipality=municipality,
+        proposal_id=proposal_id,
+        residency_verified=residency_verified
+    )
+
+    return {
+        **result,
+        "status": "SIMULATED_VOTE_ACCEPTED",
+        "simulation_only": True,
+        "persistent_duplicate_check": False,
+        "context_trace": [
+            "zk-soulbound-residency-voter/SKILL.md"
+        ]
+    }
+
 
 # ==========================
 # SERVER STARTUP
