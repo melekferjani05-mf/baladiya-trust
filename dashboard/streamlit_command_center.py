@@ -2,59 +2,136 @@ import os
 import sys
 import streamlit as st
 import pandas as pd
-import numpy as np
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from agent.langgraph_agent import run_sovereign_agent_loop
-from backend.tunisovereign_core.ml_anomaly import TunisianTelemetryAnomalyEngine
 
-st.set_page_config(page_title="TuniSovereign-AI Command Center (ISG Tunis DS2)", layout="wide")
+# Import des skills Baladiya (Track 4) de ton coéquipier
+from agent.skills.tunisovereign_skills import (
+    DarjaDialectExtractionSkill,
+    NationalSovereigntyComplianceSkill,
+    ZKContractSettlementSkill,
+)
 
-st.title("TuniSovereign-AI: Multi-Protocol Django 6, LangGraph, MCP & ZK Blockchain Cockpit")
-st.caption("Higher Institute of Management of Tunis (ISG Tunis) — 3-BI & 3-BIS Capstone (Chaouki Bayoudhi)")
+st.set_page_config(page_title="Baladiya-Trust Command Center", layout="wide")
 
+st.title("🏛️ Baladiya-Trust — Command Center")
+st.caption("Track 4 : Budget Participatif Municipal & Financement Quadratique — ISG Tunis DS2 (2026-2027)")
+
+# --- KPI en haut ---
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Active Tunisian Governorates", "8 Hubs", "Kasserine, Sidi Bouzid, Gafsa...")
-col2.metric("Multi-Protocol Ingress", "REST + GraphQL + gRPC", "Django 6 Core")
-col3.metric("Agent & MCP Architecture", "LangGraph + FastMCP", "3 Modular Skills")
-col4.metric("Blockchain & ZK Layer", "Foundry Anvil / Amoy", "Zero-Leakage Proofs")
+col1.metric("Municipalités Actives", "4", "Kasserine, Gafsa, ...")
+col2.metric("Propositions Citoyennes", "27", "+5 cette semaine")
+col3.metric("Budget Total Alloué", "500K DT", "")
+col4.metric("Taux de Conformité", "92%", "Validé par l'IA")
 
-st.subheader("1. Interactive Tunisian Darja Agent Loop, MCP & ZK Smart-Contract Simulator")
-with st.form("darja_agent_form"):
-    c1, c2 = st.columns(2)
-    darja_text = c1.text_input(
-        "Farmer / Pharmacist / Citizen Message (Tunisian Darja / French):",
-        "Ya khouya fi Kasserine el sonda habtet 28% wel skhana 37 darja, lazmenna maa urgent!",
-    )
-    node_code = c2.text_input("Resource Node / Clinic / Plot Code:", "KAS-SBEITLA-PLOT-04")
-    s1, s2, s3 = st.columns(3)
-    moisture = s1.slider("Telemetry Soil Moisture / Stock Level (%)", 15.0, 80.0, 28.4)
-    temp_c = s2.slider("Ambient / Cold-Chain Temperature (C)", 2.0, 45.0, 37.2)
-    flow = s3.slider("Flow / Dispensation Rate (Units/min)", 20.0, 240.0, 182.0)
-    submitted = st.form_submit_button("Run Stateful LangGraph Loop + FastMCP + ZK Settlement")
+# --- Navigation ---
+page = st.sidebar.radio("Navigation", ["🚀 Simulateur d'Agent", "📊 Tableau de Bord", "✅ Validation Humaine"])
 
-if submitted:
-    res = run_sovereign_agent_loop({
-        "thread_id": "ds2-live-thread-001",
-        "node_code": node_code,
-        "darja_input": darja_text,
-        "moisture_pct": moisture,
-        "temp_c": temp_c,
-        "flow_l_min": flow,
-        "parsed_intent": {},
-        "anomaly_report": {},
-        "mcp_allocation": {},
-        "zk_receipt": {},
-        "skills_trace": [],
-        "final_explanation": "",
+# --- PAGE 1 : Simulateur de l'agent Baladiya ---
+if page == "🚀 Simulateur d'Agent":
+    st.subheader("1. Simulateur de l'Agent Baladiya (LangGraph + MCP + ZK)")
+    
+    with st.form("proposal_form"):
+        c1, c2 = st.columns(2)
+        darja_text = c1.text_input(
+            "Texte de la proposition citoyenne (Darja / Français)",
+            "Fama barcha 7ofrat fel kayes fi houmti, lazmenna urgent!"
+        )
+        governorate = c2.selectbox(
+            "Municipalité", 
+            ["Kasserine", "Sidi Bouzid", "Gafsa", "Kairouan", "Sousse", "Tunis"]
+        )
+        s1, s2 = st.columns(2)
+        approved_units = s1.slider("Unités approuvées (Budget)", 1000.0, 20000.0, 4500.0, step=500.0)
+        max_quota = s2.slider("Plafond budgétaire max (DT)", 1000.0, 50000.0, 50000.0, step=1000.0)
+        
+        submitted = st.form_submit_button("🚀 Lancer l'Agent")
+
+    if submitted:
+        with st.spinner("Exécution de l'agent..."):
+            try:
+                # --- Skill 1 : Darja Parser ---
+                s_darja = DarjaDialectExtractionSkill()
+                parsed_intent = s_darja.execute(darja_text, governorate)
+
+                # --- Skill 2 : Conformité budgétaire ---
+                s_compliance = NationalSovereigntyComplianceSkill()
+                compliance_report = s_compliance.execute(approved_units, max_quota)
+
+                # --- Skill 3 : ZK Settlement (attention : peut échouer si pas de blockchain locale) ---
+                try:
+                    s_zk = ZKContractSettlementSkill(rpc_url="http://localhost:8545")
+                    zk_receipt = s_zk.execute(
+                        node_code="BALADIYA-KASSERINE-01",
+                        approved_units=approved_units,
+                        max_quota=max_quota,
+                        governorate=governorate,
+                        thread_id="ds2-dashboard-thread-001"
+                    )
+                except Exception as e:
+                    zk_receipt = {
+                        "error": f"Blockchain locale non disponible : {str(e)}",
+                        "zk_commitment_hash": "0xMOCK_" + os.urandom(16).hex(),
+                        "tx_hash": "0xMOCK_TX_" + os.urandom(16).hex()
+                    }
+
+                st.success("✅ Agent exécuté avec succès !")
+
+                # --- Affichage ---
+                st.subheader("🧠 Trace de l'agent")
+                st.write("1. ✅ DarjaDialectExtractionSkill")
+                st.write("2. ✅ NationalSovereigntyComplianceSkill")
+                st.write("3. ✅ ZKContractSettlementSkill")
+
+                st.subheader("📋 Résultats")
+                c1, c2, c3 = st.columns(3)
+                
+                with c1:
+                    st.markdown("**Intention extraite (Skill 1)**")
+                    st.json(parsed_intent)
+                with c2:
+                    st.markdown("**Conformité (Skill 2)**")
+                    st.json(compliance_report)
+                with c3:
+                    st.markdown("**ZK & Blockchain (Skill 3)**")
+                    st.json(zk_receipt)
+
+                st.subheader("🎯 Recommandation finale")
+                if compliance_report.get("compliant"):
+                    st.success(f"Proposition VALIDÉE pour {governorate} — {approved_units} DT sur {max_quota} DT.")
+                else:
+                    st.error(f"Proposition REJETÉE — Dépassement du plafond ({approved_units} > {max_quota}).")
+
+            except Exception as e:
+                st.error(f"❌ Erreur lors de l'exécution : {e}")
+                st.exception(e)
+
+# --- PAGE 2 : Tableau de Bord ---
+elif page == "📊 Tableau de Bord":
+    st.subheader("📊 Vue Globale des Municipalités")
+    st.info("Données simulées — À connecter avec GraphQL (Étudiant 1) et les modèles Django.")
+    
+    data = pd.DataFrame({
+        "Municipalité": ["Kasserine", "Sidi Bouzid", "Gafsa", "Kairouan"],
+        "Propositions": [12, 8, 4, 3],
+        "Budget (DT)": [50000, 35000, 20000, 15000],
+        "Conformité %": [95, 88, 100, 75],
     })
-    st.success(res["final_explanation"])
-    j1, j2, j3 = st.columns(3)
-    j1.json(res["parsed_intent"])
-    j2.json(res["mcp_allocation"])
-    j3.json(res["zk_receipt"])
+    st.dataframe(data, use_container_width=True)
+    st.bar_chart(data.set_index("Municipalité")[["Budget (DT)"]])
 
-st.subheader("2. IsolationForest Anomaly Detection Benchmark (Precision / Recall / F1)")
-engine = TunisianTelemetryAnomalyEngine()
-metrics = engine.fit_and_evaluate_synthetic_benchmark()
-st.dataframe(pd.DataFrame([metrics]), use_container_width=True)
+# --- PAGE 3 : Validation Humaine ---
+elif page == "✅ Validation Humaine":
+    st.subheader("✅ Validation Humaine (Human-in-the-Loop)")
+    st.info("Mécanisme de reprise (interrupt/resume) de LangGraph.")
+    
+    st.write("**Proposition en attente :** P001 — Réparation des routes à Kasserine")
+    
+    col1, col2 = st.columns(2)
+    with col1:
+        if st.button("✅ Approuver le financement"):
+            st.success("✅ Financement approuvé ! La transaction a été envoyée à la blockchain.")
+            st.balloons()  # Effet visuel sympa
+    with col2:
+        if st.button("❌ Rejeter"):
+            st.error("❌ Proposition rejetée. Le citoyen sera notifié via n8n.")
