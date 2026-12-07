@@ -1,3 +1,7 @@
+import os
+
+from agent.django_api_client import DjangoAPIClient
+
 from backend.tunisovereign_core.baladiya_ml import detect_anomaly
 from mcp.server.fastmcp import FastMCP
 
@@ -52,6 +56,31 @@ MUNICIPAL_POLICIES = {
 @mcp.resource("baladiya://municipality/{municipality}/budget-policy")
 def get_municipal_policy(municipality: str) -> dict:
     """Return the municipal budget and funding rules."""
+
+    mode = os.getenv(
+        "BALADIYA_DATA_MODE", "SIMULATED"
+    ).strip().upper()
+
+    if mode == "DJANGO":
+        fiscal_year = int(os.environ["BALADIYA_FISCAL_YEAR"])
+
+        budget = DjangoAPIClient().get_municipal_budget(
+            municipality, fiscal_year
+        )
+
+        return {
+            **budget,
+            "available_budget": budget["available_amount"],
+            "allowed_categories": [
+                "ROADS", "LIGHTING", "WASTE", "EDUCATION"
+            ],
+            "requires_human_approval": True,
+            "data_source": "DJANGO_REST_API",
+            "category_rules_source": "APPLICATION_POLICY"
+        }
+
+    if mode != "SIMULATED":
+        raise ValueError("Unknown BALADIYA_DATA_MODE")
 
     municipality = municipality.strip().title()
 
@@ -120,6 +149,34 @@ def calculate_quadratic_funding(
 
     policy = get_municipal_policy(municipality)
 
+    if policy["data_source"] == "DJANGO_REST_API":
+        client = DjangoAPIClient()
+        verified_projects = {}
+
+        for proposal_id, contributions in projects.items():
+            if not proposal_id.isdecimal():
+                raise ValueError(
+                    "Django mode requires numeric proposal IDs"
+                )
+
+            proposal = client.get_proposal(int(proposal_id))
+
+            if proposal["municipality"] != policy["municipality_id"]:
+                raise ValueError(
+                    "Proposal belongs to another municipality"
+                )
+
+            verified = client.get_contributions(int(proposal_id))
+
+            if sorted(contributions) != sorted(verified):
+                raise ValueError(
+                    "Contributions changed. Reload proposal data."
+                )
+
+            verified_projects[proposal_id] = verified
+
+        projects = verified_projects
+
     result = QuadraticFundingMathSkill().allocate_budget(
         projects,
         policy["available_budget"]
@@ -127,7 +184,7 @@ def calculate_quadratic_funding(
 
     result["municipality"] = policy["municipality"]
     result["requires_human_approval"] = True
-    result["data_source"] = "SIMULATED"
+    result["data_source"] = policy["data_source"]
 
     return result
 

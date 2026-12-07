@@ -75,6 +75,16 @@ async def _call_mcp_tool(
             os.environ["GROQ_API_KEY"]
         )
 
+    for variable in (
+        "BALADIYA_DATA_MODE",
+        "BALADIYA_FISCAL_YEAR",
+        "DJANGO_API_URL",
+        "DJANGO_AGENT_USERNAME",
+        "DJANGO_AGENT_PASSWORD",
+    ):
+        if variable in os.environ:
+            server_env[variable] = os.environ[variable]
+
     server_params = StdioServerParameters(
         command=sys.executable,
         args=["-m", "mcp_server.baladiya_mcp"],
@@ -687,7 +697,9 @@ def policy_gate_node(state: BaladiyaAgentState) -> dict:
         "estimated_cost": float(cost),
         "municipal_matching": float(matching),
         "total_funding": float(total),
-        "data_source": "SIMULATED"
+        "data_source": state.get(
+            "municipal_policy", {}
+        ).get("data_source", "SIMULATED")
     }
 
     if not violations:
@@ -883,7 +895,9 @@ def human_approval_node(
         "correction_attempts": state.get(
             "correction_attempts", 0
         ),
-        "data_source": "SIMULATED",
+        "data_source": state.get(
+            "municipal_policy", {}
+        ).get("data_source", "SIMULATED"),
         "message": (
             "Approve or reject this simulated allocation."
         )
