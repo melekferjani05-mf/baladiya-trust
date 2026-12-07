@@ -3,6 +3,8 @@ import sys
 import streamlit as st
 import pandas as pd
 import numpy as np
+import requests
+import json
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -209,26 +211,47 @@ elif page == "✅ Validation Humaine":
 # --- PAGE 4 : Automatisation n8n ---
 elif page == "⚙️ Automatisation n8n":
     st.subheader("⚙️ Intégration n8n (Workflows & Webhooks)")
-    st.info("Cette page simule l'envoi d'alertes à n8n lorsqu'une proposition est validée.")
+    st.info("Cette page envoie un vrai webhook HTTP à n8n lorsqu'une proposition est validée.")
     
     st.write("### 📡 Configuration du Webhook")
+    # On met l'URL par défaut de n8n en mode test
     webhook_url = st.text_input("URL du Webhook n8n", "http://localhost:5678/webhook-test/baladiya-alert")
     
     st.write("### 📨 Simuler un envoi d'alerte")
     alert_type = st.selectbox("Type d'alerte", ["SMS Citoyen", "Notification Telegram", "Email Auditeur"])
     message = st.text_area("Message à envoyer", "Votre proposition P001 a été validée par la municipalité de Kasserine.")
     
-    if st.button("🚀 Envoyer le Webhook (Simulation)"):
-        with st.spinner("Envoi en cours..."):
-            st.success(f"✅ Webhook envoyé à {webhook_url} !")
-            st.json({
-                "status": "success",
+    if st.button("🚀 Envoyer le Webhook (Réel)"):
+        with st.spinner("Envoi en cours vers n8n..."):
+            # Préparation des données à envoyer (payload)
+            payload = {
                 "alert_type": alert_type,
                 "message": message,
                 "timestamp": "2026-12-06T20:30:00Z",
-                "n8n_response": "Workflow triggered successfully"
-            })
-
+                "source": "Baladiya-Trust Dashboard"
+            }
+            
+            try:
+                # Le VRAI appel HTTP vers n8n
+                response = requests.post(webhook_url, json=payload, timeout=5)
+                
+                # Vérifier si n8n a bien reçu le message (Code HTTP 200)
+                if response.status_code == 200:
+                    st.success("✅ Webhook envoyé avec succès à n8n !")
+                    st.json({
+                        "status": "success",
+                        "n8n_response": response.text if response.text else "Reçu (Workflow déclenché)",
+                        "payload_envoyé": payload
+                    })
+                else:
+                    st.warning(f"⚠️ n8n a répondu avec le code {response.status_code}")
+                    st.text(response.text)
+                    
+            except requests.exceptions.ConnectionError:
+                st.error("❌ Impossible de joindre n8n. Êtes-vous sûr que n8n est lancé sur le port 5678 ?")
+                st.info("💡 Astuce : Lancez n8n avec Docker avant de tester.")
+            except Exception as e:
+                st.error(f"❌ Erreur inattendue : {e}")
 # --- PAGE 5 : GraphQL Playground (Simulé) ---
 elif page == "🔗 GraphQL API":
     st.subheader("🔗 Strawberry GraphQL Gateway (Simulation)")
