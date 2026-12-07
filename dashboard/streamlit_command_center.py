@@ -2,10 +2,11 @@ import os
 import sys
 import streamlit as st
 import pandas as pd
+import numpy as np
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Import des skills Baladiya (Track 4) de ton coéquipier
+# Import des skills Baladiya (Track 4)
 from agent.skills.tunisovereign_skills import (
     DarjaDialectExtractionSkill,
     NationalSovereigntyComplianceSkill,
@@ -14,21 +15,75 @@ from agent.skills.tunisovereign_skills import (
 
 st.set_page_config(page_title="Baladiya-Trust Command Center", layout="wide")
 
-st.title("🏛️ Baladiya-Trust — Command Center")
-st.caption("Track 4 : Budget Participatif Municipal & Financement Quadratique — ISG Tunis DS2 (2026-2027)")
+# ==========================================
+# OPTION 1 : DESIGN PERSONNALISÉ (CSS)
+# ==========================================
+st.markdown("""
+    <style>
+    /* Couleur de fond principale */
+    .stApp {
+        background-color: #0E1117;
+    }
+    /* Style de la bannière */
+    .banner {
+        background: linear-gradient(90deg, #d32f2f 0%, #b71c1c 100%);
+        padding: 20px;
+        border-radius: 10px;
+        color: white;
+        text-align: center;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+    }
+    .banner h1 {
+        margin: 0;
+        font-size: 2.5em;
+        font-weight: bold;
+    }
+    .banner p {
+        margin: 5px 0 0 0;
+        font-size: 1.1em;
+        opacity: 0.9;
+    }
+    /* Style des cartes KPI */
+    div[data-testid="stMetricValue"] {
+        color: #ffffff;
+        font-size: 2rem;
+    }
+    </style>
+""", unsafe_allow_html=True)
 
-# --- KPI en haut ---
+# Bannière personnalisée
+st.markdown("""
+    <div class="banner">
+        <h1>🇹🇳 Baladiya-Trust</h1>
+        <p>Command Center — Budget Participatif & Financement Quadratique (ISG Tunis)</p>
+    </div>
+""", unsafe_allow_html=True)
+
+
+# --- KPIs en haut ---
 col1, col2, col3, col4 = st.columns(4)
-col1.metric("Municipalités Actives", "4", "Kasserine, Gafsa, ...")
+col1.metric("Municipalités Actives", "4", "Kasserine, Gafsa...")
 col2.metric("Propositions Citoyennes", "27", "+5 cette semaine")
 col3.metric("Budget Total Alloué", "500K DT", "")
 col4.metric("Taux de Conformité", "92%", "Validé par l'IA")
 
+st.divider()
+
 # --- Navigation ---
-page = st.sidebar.radio("Navigation", ["🚀 Simulateur d'Agent", "📊 Tableau de Bord", "✅ Validation Humaine", "⚙️ Automatisation n8n", "🔗 GraphQL API"])
+page = st.sidebar.radio("📌 Navigation", [
+    "🚀 Simulateur d'Agent", 
+    "📊 Tableau de Bord", 
+    "🗺️ Carte des Projets",
+    "✅ Validation Humaine", 
+    "⚙️ Automatisation n8n", 
+    "🔗 GraphQL API"
+])
+
 # --- PAGE 1 : Simulateur de l'agent Baladiya ---
 if page == "🚀 Simulateur d'Agent":
     st.subheader("1. Simulateur de l'Agent Baladiya (LangGraph + MCP + ZK)")
+    st.info("Testez une proposition citoyenne en Darja et observez l'IA et la blockchain réagir.")
     
     with st.form("proposal_form"):
         c1, c2 = st.columns(2)
@@ -49,15 +104,13 @@ if page == "🚀 Simulateur d'Agent":
     if submitted:
         with st.spinner("Exécution de l'agent..."):
             try:
-                # --- Skill 1 : Darja Parser ---
+                # Skill 1
                 s_darja = DarjaDialectExtractionSkill()
                 parsed_intent = s_darja.execute(darja_text, governorate)
-
-                # --- Skill 2 : Conformité budgétaire ---
+                # Skill 2
                 s_compliance = NationalSovereigntyComplianceSkill()
                 compliance_report = s_compliance.execute(approved_units, max_quota)
-
-                # --- Skill 3 : ZK Settlement (attention : peut échouer si pas de blockchain locale) ---
+                # Skill 3
                 try:
                     s_zk = ZKContractSettlementSkill(rpc_url="http://localhost:8545")
                     zk_receipt = s_zk.execute(
@@ -75,8 +128,7 @@ if page == "🚀 Simulateur d'Agent":
                     }
 
                 st.success("✅ Agent exécuté avec succès !")
-
-                # --- Affichage ---
+                
                 st.subheader("🧠 Trace de l'agent")
                 st.write("1. ✅ DarjaDialectExtractionSkill")
                 st.write("2. ✅ NationalSovereigntyComplianceSkill")
@@ -84,7 +136,6 @@ if page == "🚀 Simulateur d'Agent":
 
                 st.subheader("📋 Résultats")
                 c1, c2, c3 = st.columns(3)
-                
                 with c1:
                     st.markdown("**Intention extraite (Skill 1)**")
                     st.json(parsed_intent)
@@ -103,12 +154,11 @@ if page == "🚀 Simulateur d'Agent":
 
             except Exception as e:
                 st.error(f"❌ Erreur lors de l'exécution : {e}")
-                st.exception(e)
 
 # --- PAGE 2 : Tableau de Bord ---
 elif page == "📊 Tableau de Bord":
     st.subheader("📊 Vue Globale des Municipalités")
-    st.info("Données simulées — À connecter avec GraphQL (Étudiant 1) et les modèles Django.")
+    st.info("Données simulées — À connecter avec GraphQL (Étudiant 1).")
     
     data = pd.DataFrame({
         "Municipalité": ["Kasserine", "Sidi Bouzid", "Gafsa", "Kairouan"],
@@ -119,10 +169,31 @@ elif page == "📊 Tableau de Bord":
     st.dataframe(data, use_container_width=True)
     st.bar_chart(data.set_index("Municipalité")[["Budget (DT)"]])
 
+# ==========================================
+# OPTION 2 : CARTE GÉOGRAPHIQUE
+# ==========================================
+elif page == "🗺️ Carte des Projets":
+    st.subheader("🗺️ Carte des Propositions Citoyennes")
+    st.info("Visualisation géographique des projets validés en Tunisie.")
+    
+    # Coordonnées GPS (Latitude, Longitude)
+    df_map = pd.DataFrame({
+        "lat": [35.1676, 35.0000, 34.4250, 35.6781, 35.8256, 36.8065],
+        "lon": [8.8365, 9.4833, 8.7842, 10.1000, 10.6084, 10.1815],
+        "Municipalité": ["Kasserine", "Sidi Bouzid", "Gafsa", "Kairouan", "Sousse", "Tunis"],
+        "Projets": [12, 8, 4, 3, 15, 25]
+    })
+    
+    # Affichage de la carte (plus la valeur "Projets" est grande, plus le point est gros)
+    st.map(df_map, latitude="lat", longitude="lon", size="Projets", color="#d32f2f")
+    
+    st.write("### Détails par Municipalité")
+    st.table(df_map.set_index("Municipalité")[["Projets"]])
+
 # --- PAGE 3 : Validation Humaine ---
 elif page == "✅ Validation Humaine":
     st.subheader("✅ Validation Humaine (Human-in-the-Loop)")
-    st.info("Mécanisme de reprise (interrupt/resume) de LangGraph.")
+    st.warning("Mécanisme de reprise (interrupt/resume) de LangGraph.")
     
     st.write("**Proposition en attente :** P001 — Réparation des routes à Kasserine")
     
@@ -130,11 +201,12 @@ elif page == "✅ Validation Humaine":
     with col1:
         if st.button("✅ Approuver le financement"):
             st.success("✅ Financement approuvé ! La transaction a été envoyée à la blockchain.")
-            st.balloons()  # Effet visuel sympa
+            st.balloons()
     with col2:
         if st.button("❌ Rejeter"):
             st.error("❌ Proposition rejetée. Le citoyen sera notifié via n8n.")
-# --- PAGE 4 : Automatisation n8n (Simulée) ---
+
+# --- PAGE 4 : Automatisation n8n ---
 elif page == "⚙️ Automatisation n8n":
     st.subheader("⚙️ Intégration n8n (Workflows & Webhooks)")
     st.info("Cette page simule l'envoi d'alertes à n8n lorsqu'une proposition est validée.")
@@ -148,7 +220,6 @@ elif page == "⚙️ Automatisation n8n":
     
     if st.button("🚀 Envoyer le Webhook (Simulation)"):
         with st.spinner("Envoi en cours..."):
-            # Simulation de l'appel HTTP (on n'appelle pas vraiment n8n pour l'instant)
             st.success(f"✅ Webhook envoyé à {webhook_url} !")
             st.json({
                 "status": "success",
@@ -157,6 +228,7 @@ elif page == "⚙️ Automatisation n8n":
                 "timestamp": "2026-12-06T20:30:00Z",
                 "n8n_response": "Workflow triggered successfully"
             })
+
 # --- PAGE 5 : GraphQL Playground (Simulé) ---
 elif page == "🔗 GraphQL API":
     st.subheader("🔗 Strawberry GraphQL Gateway (Simulation)")
@@ -181,7 +253,6 @@ query GetMunicipalData {
     
     if st.button("▶️ Exécuter la requête GraphQL"):
         with st.spinner("Interrogation de l'API..."):
-            # Fausse réponse JSON (pour la démo)
             fake_response = {
                 "data": {
                     "municipality": {
