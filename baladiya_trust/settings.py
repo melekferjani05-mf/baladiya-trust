@@ -3,8 +3,23 @@ from datetime import timedelta
 import os
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-change-me")
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+
+SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY")
+
+if not SECRET_KEY:
+    if not DEBUG:
+        raise RuntimeError(
+            "DJANGO_SECRET_KEY is required in production"
+        )
+
+    # Public development-only key. Never use in production.
+    SECRET_KEY = "baladiya-trust-development-only-not-for-production"
+
+if len(SECRET_KEY.encode("utf-8")) < 32:
+    raise RuntimeError(
+        "DJANGO_SECRET_KEY must contain at least 32 bytes"
+    )
 ALLOWED_HOSTS = ["*"]
 
 INSTALLED_APPS = [
