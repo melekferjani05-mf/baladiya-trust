@@ -169,7 +169,7 @@ class AgentWorkflowResultViewSet(FilterByParamsMixin, viewsets.ModelViewSet):
     filter_map = {"thread_id": "thread_id", "proposal": "proposal_id", "human_decision": "human_decision"}
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ("create", "settlement"):
             return [IsAgentService()]
         if self.action in ("list", "retrieve"):
             return [IsAuditorOrAdminOrAgent()]
@@ -192,5 +192,63 @@ class AgentWorkflowResultViewSet(FilterByParamsMixin, viewsets.ModelViewSet):
         if result.proposal is not None:
             result.proposal.status = decision
             result.proposal.save(update_fields=["status"])
+
+        return Response(self.get_serializer(result).data)
+
+    @action(detail=True, methods=["post"])
+    def settlement(self, request, pk=None):
+        from django.db import transaction, IntegrityError
+        from core.blockchain_receipts import verify_settlement_receipt
+
+        tx_hash = request.data.get("tx_hash")
+
+        if not isinstance(tx_hash, str):
+            raise ValidationError("Transaction hash required.")
+
+        tx_hash = tx_hash.lower()
+        current = self.get_object()
+
+        try:
+            with transaction.atomic():
+
+                result = AgentWorkflowResult.objects.select_for_update().get(
+                    pk=current.pk
+                )
+
+                if result.human_decision != "APPROVED":
+                    raise ValidationError("Human approval required.")
+
+                if result.tx_hash:
+
+                    if result.tx_hash == tx_hash:
+                        return Response(
+                            self.get_serializer(result).data
+                        )
+
+                    raise ValidationError(
+                        "A settlement is already registered."
+                    )
+
+                try:
+                    receipt = verify_settlement_receipt(
+                        result, tx_hash
+                    )
+
+                except Exception as exc:
+                    raise ValidationError(
+                        "Blockchain receipt verification failed."
+                    ) from exc
+
+                result.tx_hash = receipt["tx_hash"]
+                result.zk_receipt = receipt
+
+                result.save(
+                    update_fields=["tx_hash", "zk_receipt"]
+                )
+
+        except IntegrityError as exc:
+            raise ValidationError(
+                "Transaction already registered."
+            ) from exc
 
         return Response(self.get_serializer(result).data)

@@ -94,4 +94,11 @@ class AgentWorkflowResultSerializer(serializers.ModelSerializer):
     class Meta:
         model = AgentWorkflowResult
         fields = "__all__"
-        read_only_fields = ["human_decision", "decided_by", "decided_at", "created_at"]
+        read_only_fields = [
+            "human_decision",
+            "decided_by",
+            "decided_at",
+            "created_at",
+            "tx_hash",
+            "zk_receipt"
+        ]

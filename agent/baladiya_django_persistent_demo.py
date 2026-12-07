@@ -129,7 +129,10 @@ async def main():
         await checkpointer.setup()
 
         graph = build_baladiya_agent(
-            checkpointer=checkpointer
+            checkpointer=checkpointer,
+            enable_settlement=(
+                os.getenv("BALADIYA_ENABLE_SETTLEMENT") == "1"
+            )
         )
 
         snapshot = await graph.aget_state(config)
@@ -194,6 +197,23 @@ async def main():
         else:
 
             if not snapshot.interrupts:
+                if snapshot.values.get("status") == "BLOCKCHAIN_ANCHORED":
+                    receipt = snapshot.values["zk_receipt"]
+
+                    saved = publish_result(client, snapshot.values)
+
+                    persisted = client.save_settlement_receipt(
+                        result_id=saved["id"],
+                        tx_hash=receipt["tx_hash"]
+                    )
+
+                    print("SUCCESS: Existing blockchain receipt recovered")
+                    print("Result ID:", persisted["id"])
+                    print("TX Hash:", persisted["tx_hash"])
+                    print("Verified:", persisted["zk_receipt"]["verified"])
+                    print("No new blockchain transaction executed.")
+                    return
+
                 print("No pending approval for this thread.")
                 print("Status:", snapshot.values.get("status"))
                 return
@@ -235,17 +255,52 @@ async def main():
             result = await graph.ainvoke(
                 Command(
                     resume={
-                        "approved": decision == "APPROVED"
+                        "approved": decision == "APPROVED",
+                        **({
+                            "reviewer_id": saved["decided_by"],
+                            "reviewed_at": saved["decided_at"]
+                        } if os.getenv(
+                            "BALADIYA_ENABLE_SETTLEMENT"
+                        ) == "1" else {})
                     }
                 ),
                 config=config
             )
+
+            if result["status"] == "BLOCKCHAIN_ANCHORED":
+                receipt = result["zk_receipt"]
+
+                saved_receipt = client.save_settlement_receipt(
+                    result_id=saved["id"],
+                    tx_hash=receipt["tx_hash"]
+                )
+
+                print("\n===== DJANGO SETTLEMENT SAVED =====")
+                print("Result ID:", saved_receipt["id"])
+                print("TX Hash:", saved_receipt["tx_hash"])
+                print(
+                    "Verified:",
+                    saved_receipt["zk_receipt"]["verified"]
+                )
 
             print("\n===== FINAL RESULT =====")
 
             print("Status:", result["status"])
 
             pprint(result["human_decision"])
+
+            if os.getenv("BALADIYA_ENABLE_SETTLEMENT") == "1":
+                print("\n===== BLOCKCHAIN RECEIPT =====")
+                pprint(result.get("zk_receipt", {}))
+
+                if (
+                    decision == "APPROVED"
+                    and result["status"] != "BLOCKCHAIN_ANCHORED"
+                ):
+                    print("Blockchain settlement not verified.")
+                    print(result["final_explanation"])
+                    raise SystemExit(1)
+
             pprint(result["skills_trace"])
 
             print(result["final_explanation"])

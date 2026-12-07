@@ -132,6 +132,18 @@ class AgentWorkflowResult(models.Model):
     funding_result = models.JSONField(default=dict)
     anomaly_report = models.JSONField(default=dict)
     policy_report = models.JSONField(default=dict)
+
+    tx_hash = models.CharField(
+        max_length=66,
+        unique=True,
+        null=True,
+        blank=True
+    )
+
+    zk_receipt = models.JSONField(
+        default=dict,
+        blank=True
+    )
     human_decision = models.CharField(max_length=16, choices=Decision.choices, default=Decision.PENDING)
     decided_by = models.ForeignKey(
         StakeholderUser, null=True, blank=True, on_delete=models.SET_NULL, related_name="agent_decisions"

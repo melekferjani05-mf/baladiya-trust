@@ -295,3 +295,30 @@ class DjangoAPIClient:
             "decided_by": result["decided_by"],
             "decided_at": result["decided_at"],
         }
+
+
+    def save_settlement_receipt(self, result_id, tx_hash):
+        response = self._request(
+            "POST",
+            f"/api/v1/agent-results/{int(result_id)}/settlement/",
+            {"tx_hash": tx_hash},
+        )
+
+        if not isinstance(response, dict):
+            raise DjangoAPIError("Invalid settlement response.")
+
+        receipt = response.get("zk_receipt", {})
+
+        if (
+            response.get("tx_hash") != tx_hash.lower()
+            or receipt.get("tx_hash") != tx_hash.lower()
+            or receipt.get("mode") != "ON_CHAIN_ANVIL"
+            or receipt.get("verified") is not True
+            or receipt.get("test_network_only") is not True
+            or receipt.get("funds_released") is not False
+        ):
+            raise DjangoAPIError(
+                "Blockchain receipt persistence not confirmed."
+            )
+
+        return response

@@ -4,6 +4,10 @@ import os
 import sys
 
 from agent.skill_context_loader import SkillContextLoader
+from agent.blockchain_settlement import (
+    blockchain_settlement_node,
+    route_after_human_approval
+)
 
 from typing import TypedDict
 from pprint import pprint
@@ -42,6 +46,7 @@ class BaladiyaAgentState(TypedDict, total=False):
     correction_attempts: int
     original_funding_result: dict
     human_decision: dict
+    zk_receipt: dict
     skill_registry: dict
     context_trace: list[str]
     global_context_size: int
@@ -916,6 +921,11 @@ def human_approval_node(
         return {
             "human_decision": {
                 "approved": True,
+                **({
+                    "reviewer_id": decision["reviewer_id"],
+                    "reviewed_at": decision["reviewed_at"]
+                } if decision.get("reviewer_id")
+                and decision.get("reviewed_at") else {}),
                 "simulation_only": True,
                 "funds_released": False
             },
@@ -949,7 +959,11 @@ def human_approval_node(
 # ==========================
 
 
-def build_baladiya_agent(checkpointer=None):
+def build_baladiya_agent(
+    checkpointer=None,
+    *,
+    enable_settlement=False
+):
 
     graph = StateGraph(BaladiyaAgentState)
 
@@ -1007,7 +1021,25 @@ def build_baladiya_agent(checkpointer=None):
         "policy_gate"
     )
 
-    graph.add_edge("human_approval", END)
+    if enable_settlement:
+        graph.add_node(
+            "blockchain_settlement",
+            blockchain_settlement_node
+        )
+
+        graph.add_conditional_edges(
+            "human_approval",
+            route_after_human_approval,
+            {
+                "settlement": "blockchain_settlement",
+                "finish": END
+            }
+        )
+
+        graph.add_edge("blockchain_settlement", END)
+
+    else:
+        graph.add_edge("human_approval", END)
 
     if checkpointer is None:
         checkpointer = InMemorySaver()

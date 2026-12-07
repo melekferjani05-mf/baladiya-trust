@@ -682,3 +682,49 @@ Academic Project - DS2 2026-2027
 Track 4 - Baladiya-Trust
 
 ISG Tunis
+## Blockchain Settlement Integration - Student 3 & Student 4
+
+The LangGraph workflow includes an optional eleventh node:
+`blockchain_settlement`.
+
+After authenticated human approval, the agent invokes
+`ZKContractSettlementSkill` to anchor the approved municipal
+funding commitment on a local Foundry Anvil blockchain.
+
+### Validated integration
+
+- Solidity compiler: 0.8.20
+- Local Anvil chain ID: 31337
+- Authenticated Django REST approval
+- PostgreSQL checkpoint restoration
+- On-chain settlement transaction
+- Independent blockchain receipt verification by Django
+- Persistent tx_hash and zk_receipt fields
+- Idempotent REST receipt registration
+- Existing receipt recovery without a new transaction
+
+### Demonstration results
+
+| Metric | Result |
+|---|---|
+| Governorate | Kasserine |
+| Citizen contributions | 3000 TND |
+| Municipal matching | 1500 TND |
+| Total funding | 4500 TND |
+| Available budget | 50000 TND |
+| Blockchain mode | ON_CHAIN_ANVIL |
+| Block number | 2 |
+| Receipt verified | True |
+| Real funds transferred | False |
+
+### Limitations
+
+- Local test blockchain only.
+- Salted SHA-256 commitment, not a full cryptographic ZK proof.
+- Citizen residency verification remains simulated.
+- Construction telemetry was not provided in the settlement demonstration.
+- Full protection against concurrent or cross-thread duplicate settlements
+  is not guaranteed.
+- Blockchain settlement is disabled by default.
+- Automatic receipt registration is implemented; receipt recovery
+  and manual REST registration have been exercised.
