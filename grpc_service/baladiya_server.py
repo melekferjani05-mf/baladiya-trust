@@ -39,45 +39,89 @@ log = logging.getLogger("baladiya-grpc")
 # Variable d'environnement : DJANGO_SETTINGS_MODULE=<module settings de l'Étudiant 1>
 # ---------------------------------------------------------------------------
 def _setup_django():
-    if not os.getenv("DJANGO_SETTINGS_MODULE"):
+
+    mode = os.getenv(
+        "BALADIYA_TELEMETRY_STORE", "MEMORY"
+    ).strip().upper()
+
+    if mode == "MEMORY":
         return None
-    try:
-        import django
-        sys.path.insert(0, os.path.join(ROOT, "backend"))
-        django.setup()
-        from tunisovereign_core import models  # adapter si l'app porte un autre nom
-        return models
-    except Exception as exc:  # Django pas prêt : on continue sans base de données
-        log.warning("Django non disponible, télémétrie non enregistrée (%s)", exc)
-        return None
+
+    if mode != "DJANGO":
+        raise ValueError("Unknown telemetry storage mode")
+
+    os.environ.setdefault(
+        "DJANGO_SETTINGS_MODULE",
+        "baladiya_trust.settings"
+    )
+
+    import django
+    django.setup()
+
+    from core import models
+
+    return models
 
 
 DJANGO_MODELS = _setup_django()
 
 
 def save_to_django(p: dict, result: dict) -> None:
-    """Enregistre le relevé (TelemetryReading) et l'anomalie éventuelle (AnomalyAndForecastEvent)."""
+
     if DJANGO_MODELS is None:
         return
-    from datetime import datetime
-    m = DJANGO_MODELS
-    node = m.ResourceNodePlot.objects.filter(node_code=p["chantier_code"]).first()
-    if node is None:          # le chantier doit exister en base (créé par l'Étudiant 1)
-        return
-    ts = datetime.fromisoformat(p["iso_timestamp"])
-    for metric, value in (("PROGRESS", p["avancement_pct"]),
-                          ("BUDGET", p["budget_verse_pct"]),
-                          ("SPENDING", p["depense_jour_tnd"])):
-        m.TelemetryReading.objects.create(node=node, timestamp=ts, metric_type=metric,
-                                          value=value, ingestion_protocol="gRPC")
-    if result["is_anomaly"]:
-        m.AnomalyAndForecastEvent.objects.create(
-            node=node,
-            anomaly_type=result["anomaly_type"],
-            severity=result["severity"],
-            isolation_forest_score=result["anomaly_score"],
-            forecasted_deficit_24h=result["avancement_prevu_7j"],
+
+    from django.db import close_old_connections
+
+    close_old_connections()
+
+    try:
+        evaluation = {
+            "chantier_code": p["chantier_code"],
+            "is_anomaly": bool(result["is_anomaly"]),
+            "anomaly_type": str(result["anomaly_type"]),
+            "severity": str(result["severity"]),
+            "anomaly_score": float(result["anomaly_score"]),
+            "avancement_prevu_7j": float(
+                result["avancement_prevu_7j"]
+            )
+        }
+
+        DJANGO_MODELS.ChantierTelemetryReading.objects.create(
+            chantier_code=p["chantier_code"],
+            governorate=p["governorate"],
+            packet={
+                k: v for k, v in p.items()
+                if k != "signature_hmac"
+            },
+            evaluation=evaluation,
+            is_anomaly=evaluation["is_anomaly"],
+            anomaly_type=evaluation["anomaly_type"],
+            severity=evaluation["severity"],
+            data_source="SIMULATED_TELEMETRY"
         )
+
+    finally:
+        close_old_connections()
+
+
+def get_persisted_evaluation(chantier_code):
+
+    from django.db import close_old_connections
+
+    close_old_connections()
+
+    try:
+        reading = (
+            DJANGO_MODELS.ChantierTelemetryReading.objects
+            .filter(chantier_code=chantier_code)
+            .first()
+        )
+
+        return reading.evaluation if reading else None
+
+    finally:
+        close_old_connections()
 
 
 def packet_to_dict(pkt) -> dict:
@@ -113,8 +157,16 @@ class ChantierTelemetryServicer(baladiya_pb2_grpc.ChantierTelemetryServiceServic
                 continue
             accepted += 1
             result = self.engine.score_packet(p)
+            try:
+                save_to_django(p, result)
+            except Exception:
+                log.exception("Telemetry persistence failed")
+                context.abort(
+                    grpc.StatusCode.INTERNAL,
+                    "Telemetry persistence failed"
+                )
+
             self.last_result[p["chantier_code"]] = result
-            save_to_django(p, result)
             if result["is_anomaly"]:
                 anomalies += 1
                 critical = critical or result["severity"] == "CRITICAL"
@@ -128,7 +180,14 @@ class ChantierTelemetryServicer(baladiya_pb2_grpc.ChantierTelemetryServiceServic
 
     # ----- Unary -----
     def EvaluateChantier(self, request, context):
-        r = self.last_result.get(request.chantier_code)
+        if DJANGO_MODELS is not None:
+            r = get_persisted_evaluation(
+                request.chantier_code
+            )
+        else:
+            r = self.last_result.get(
+                request.chantier_code
+            )
         if r is None:
             context.abort(grpc.StatusCode.NOT_FOUND,
                           f"Aucun relevé reçu pour {request.chantier_code}")

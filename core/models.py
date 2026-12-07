@@ -138,3 +138,30 @@ class AgentWorkflowResult(models.Model):
     )
     decided_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+class ChantierTelemetryReading(models.Model):
+    """Persist simulated construction telemetry and ML evaluations."""
+
+    chantier_code = models.CharField(max_length=64, db_index=True)
+    governorate = models.CharField(max_length=64, db_index=True)
+
+    packet = models.JSONField(default=dict)
+    evaluation = models.JSONField(default=dict)
+
+    is_anomaly = models.BooleanField(default=False, db_index=True)
+    anomaly_type = models.CharField(max_length=64)
+    severity = models.CharField(max_length=16)
+
+    data_source = models.CharField(
+        max_length=32,
+        default="SIMULATED_TELEMETRY"
+    )
+
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-received_at", "-id"]
+
+    def __str__(self):
+        return f"{self.chantier_code} - {self.anomaly_type}"
