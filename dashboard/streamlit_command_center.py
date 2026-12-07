@@ -25,8 +25,7 @@ col3.metric("Budget Total Alloué", "500K DT", "")
 col4.metric("Taux de Conformité", "92%", "Validé par l'IA")
 
 # --- Navigation ---
-page = st.sidebar.radio("Navigation", ["🚀 Simulateur d'Agent", "📊 Tableau de Bord", "✅ Validation Humaine"])
-
+page = st.sidebar.radio("Navigation", ["🚀 Simulateur d'Agent", "📊 Tableau de Bord", "✅ Validation Humaine", "⚙️ Automatisation n8n", "🔗 GraphQL API"])
 # --- PAGE 1 : Simulateur de l'agent Baladiya ---
 if page == "🚀 Simulateur d'Agent":
     st.subheader("1. Simulateur de l'Agent Baladiya (LangGraph + MCP + ZK)")
@@ -135,3 +134,70 @@ elif page == "✅ Validation Humaine":
     with col2:
         if st.button("❌ Rejeter"):
             st.error("❌ Proposition rejetée. Le citoyen sera notifié via n8n.")
+# --- PAGE 4 : Automatisation n8n (Simulée) ---
+elif page == "⚙️ Automatisation n8n":
+    st.subheader("⚙️ Intégration n8n (Workflows & Webhooks)")
+    st.info("Cette page simule l'envoi d'alertes à n8n lorsqu'une proposition est validée.")
+    
+    st.write("### 📡 Configuration du Webhook")
+    webhook_url = st.text_input("URL du Webhook n8n", "http://localhost:5678/webhook-test/baladiya-alert")
+    
+    st.write("### 📨 Simuler un envoi d'alerte")
+    alert_type = st.selectbox("Type d'alerte", ["SMS Citoyen", "Notification Telegram", "Email Auditeur"])
+    message = st.text_area("Message à envoyer", "Votre proposition P001 a été validée par la municipalité de Kasserine.")
+    
+    if st.button("🚀 Envoyer le Webhook (Simulation)"):
+        with st.spinner("Envoi en cours..."):
+            # Simulation de l'appel HTTP (on n'appelle pas vraiment n8n pour l'instant)
+            st.success(f"✅ Webhook envoyé à {webhook_url} !")
+            st.json({
+                "status": "success",
+                "alert_type": alert_type,
+                "message": message,
+                "timestamp": "2026-12-06T20:30:00Z",
+                "n8n_response": "Workflow triggered successfully"
+            })
+# --- PAGE 5 : GraphQL Playground (Simulé) ---
+elif page == "🔗 GraphQL API":
+    st.subheader("🔗 Strawberry GraphQL Gateway (Simulation)")
+    st.info("Cette page montre comment le dashboard interroge les données de l'Étudiant 1 via GraphQL.")
+    
+    st.write("### 📝 Requête GraphQL")
+    st.code("""
+query GetMunicipalData {
+  municipality(name: "Kasserine") {
+    id
+    budgetTotal
+    proposals {
+      id
+      title
+      status
+      estimatedCost
+      zkReceiptHash
+    }
+  }
+}
+    """, language="graphql")
+    
+    if st.button("▶️ Exécuter la requête GraphQL"):
+        with st.spinner("Interrogation de l'API..."):
+            # Fausse réponse JSON (pour la démo)
+            fake_response = {
+                "data": {
+                    "municipality": {
+                        "id": "MUN-001",
+                        "budgetTotal": 500000,
+                        "proposals": [
+                            {
+                                "id": "P001",
+                                "title": "Réparation des routes",
+                                "status": "APPROVED",
+                                "estimatedCost": 4500,
+                                "zkReceiptHash": "0xaeebff7a..."
+                            }
+                        ]
+                    }
+                }
+            }
+            st.success("✅ Données reçues (Simulation)")
+            st.json(fake_response)
