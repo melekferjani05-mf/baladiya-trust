@@ -1,87 +1,348 @@
 {
-  "name": "TuniSovereign-AI Natural Boundary Workflow (Open-Meteo Sync & Multi-Channel ZK Audit Alert)",
+  "name": "Baladiya-Trust - Notifications",
   "nodes": [
     {
-      "name": "Daily_06h00_OpenMeteo_Trigger",
-      "type": "n8n-nodes-base.scheduleTrigger",
-      "position": [
-        200,
-        200
-      ],
-      "parameters": {
-        "rule": {
-          "interval": [
-            {
-              "field": "hours",
-              "hoursInterval": 6
-            }
-          ]
-        }
-      }
-    },
-    {
-      "name": "Fetch_Tunisian_Governorate_Weather_ET0",
-      "type": "n8n-nodes-base.httpRequest",
-      "position": [
-        440,
-        200
-      ],
-      "parameters": {
-        "url": "https://api.open-meteo.com/v1/forecast?latitude=35.17&longitude=8.83&daily=et0_fao_evapotranspiration,temperature_2m_max&timezone=Africa%2FTunis",
-        "method": "GET"
-      }
-    },
-    {
-      "name": "Forward_External_Context_to_Django_REST",
-      "type": "n8n-nodes-base.httpRequest",
-      "position": [
-        680,
-        200
-      ],
-      "parameters": {
-        "url": "http://localhost:8000/api/v1/external-context/",
-        "method": "POST"
-      }
-    },
-    {
-      "name": "Django_Outbound_ZK_Settlement_Webhook",
+      "id": "acca1b2b-2814-4631-a316-75f0a09ce83e",
+      "name": "Webhook",
       "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
       "position": [
-        200,
-        420
+        0,
+        0
       ],
       "parameters": {
-        "path": "tunisovereign-zk-event",
-        "httpMethod": "POST"
-      }
+        "httpMethod": "POST",
+        "path": "baladiya-alert",
+        "authentication": "headerAuth",
+        "options": {}
+      },
+      "webhookId": "b52b196e-87bc-4662-94bc-dd119e411481"
     },
     {
-      "name": "Critical_Severity_or_Quota_Gate",
+      "id": "71d1e553-e6dc-44a4-97a1-56f1454cc020",
+      "name": "If",
       "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
       "position": [
-        440,
-        420
+        224,
+        0
       ],
       "parameters": {
         "conditions": {
-          "string": [
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
             {
-              "value1": "={{$json.severity}}",
-              "value2": "CRITICAL"
+              "id": "fa4c2320-87d8-4dde-82a5-4b3249f707e7",
+              "leftValue": "={{ $json.body.severity }}",
+              "rightValue": "CRITICAL",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
             }
-          ]
-        }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       }
     },
     {
-      "name": "Dispatch_Darja_Operator_Alert_and_Auditor_ZK_Receipt",
-      "type": "n8n-nodes-base.noOp",
+      "id": "6424bb7f-71ab-4900-96bc-e660f91899c2",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
       "position": [
-        680,
-        420
+        448,
+        -96
       ],
-      "parameters": {}
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "050e7657-1987-41b9-a9e9-9236751244f1",
+              "name": "notification_type",
+              "value": "AUDITOR_ALERT",
+              "type": "string"
+            },
+            {
+              "id": "fe0390ae-0b8b-4aa6-b9de-a266c618f90a",
+              "name": "subject",
+              "value": "Baladiya-Trust - Alerte critique",
+              "type": "string"
+            },
+            {
+              "id": "22458b1a-6ff9-411c-b76a-0bae640c18c2",
+              "name": "chantier_code",
+              "value": "={{ $json.body.chantier_code }}",
+              "type": "string"
+            },
+            {
+              "id": "18aff320-042c-4a8d-8759-f6d0e46a7c3a",
+              "name": "governorate",
+              "value": "={{ $json.body.governorate }}",
+              "type": "string"
+            },
+            {
+              "id": "bce76e98-0a8e-4652-afa4-ed94ae9897a6",
+              "name": "anomaly_type",
+              "value": "={{ $json.body.anomaly_type }}",
+              "type": "string"
+            },
+            {
+              "id": "47dcad8c-3eb1-48a9-b4e5-c2604433c618",
+              "name": "severity",
+              "value": "={{ $json.body.severity }}",
+              "type": "string"
+            },
+            {
+              "id": "b16d964a-4cd9-4e88-8456-1e79d77c0cff",
+              "name": "message",
+              "value": "={{ $json.body.message }}",
+              "type": "string"
+            },
+            {
+              "id": "05009177-2f85-4522-a5cc-904854d285a5",
+              "name": "timestamp",
+              "value": "={{ $json.body.timestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "c594d128-fa46-4678-aa12-a5e7513544ff",
+              "name": "source",
+              "value": "Baladiya-Trust",
+              "type": "string"
+            },
+            {
+              "id": "d4f6c17b-7fca-4ffc-890e-b19ad6714491",
+              "name": "action_required",
+              "value": "HUMAN_REVIEW",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "9e79aa27-295f-401a-a7f8-04e84b827951",
+      "name": "Send an Email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        672,
+        -96
+      ],
+      "parameters": {
+        "fromEmail": "sender@example.invalid",
+        "toEmail": "auditor@example.invalid",
+        "subject": "={{ $json.subject }}",
+        "html": "=\n<div style=\"font-family:Arial;background:#f4f4f4;padding:25px\">\n\n  <div style=\"background:#b91c1c;color:white;padding:20px;border-radius:8px\">\n    <h1>Baladiya-Trust</h1>\n    <h2>Alerte critique - Inspection de chantier</h2>\n  </div>\n\n  <div style=\"background:white;padding:25px\">\n\n    <p>Bonjour,</p>\n\n    <p>Une anomalie critique a été détectée par notre système de surveillance intelligente.</p>\n\n    <p><b>Chantier :</b> {{ $json.chantier_code }}</p>\n    <p><b>Gouvernorat :</b> {{ $json.governorate }}</p>\n    <p><b>Type d'anomalie :</b> {{ $json.anomaly_type }}</p>\n    <p><b>Sévérité :</b> {{ $json.severity }}</p>\n    <p><b>Date :</b> {{ $json.timestamp }}</p>\n\n    <div style=\"background:#fee2e2;color:#991b1b;padding:15px\">\n      <b>Action requise : validation humaine par un auditeur.</b>\n    </div>\n\n    <p>Notification automatique - Baladiya-Trust</p>\n    <p>ISG Tunis | TuniSovereign-AI | Track 4</p>\n\n    <small>Données de démonstration simulées.</small>\n\n  </div>\n\n</div>\n",
+        "options": {}
+      },
+      "webhookId": "7e61b4cf-a856-41a0-8354-40749b8d0883"
+    },
+    {
+      "id": "27920a77-cf3e-451f-a54c-8f4dc8d64503",
+      "name": "IF Blockchain",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        96
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "34636f47-47a9-4437-9701-9d3ef2befbf2",
+              "leftValue": "={{ $json.body.event_type }}",
+              "rightValue": "BLOCKCHAIN_ANCHORED",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "226f4273-f38f-44b0-850b-e2dbd6d96097",
+      "name": "Edit Fields Blockchain",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        720,
+        48
+      ],
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9ebae9f0-4231-47a6-93de-25a68b101c4c",
+              "name": "notification_type",
+              "value": "BLOCKCHAIN_RECEIPT",
+              "type": "string"
+            },
+            {
+              "id": "d87c21fb-59e1-4693-9a94-f84eda22fef1",
+              "name": "subject",
+              "value": "Baladiya-Trust - Confirmation Blockchain",
+              "type": "string"
+            },
+            {
+              "id": "db652d36-3a47-40d6-8357-35d3f1e30648",
+              "name": "thread_id",
+              "value": "={{ $json.body.thread_id }}",
+              "type": "string"
+            },
+            {
+              "id": "a6f5848e-5246-4602-8081-7cdfd703b5d7",
+              "name": "tx_hash",
+              "value": "={{ $json.body.tx_hash }}",
+              "type": "string"
+            },
+            {
+              "id": "33c237eb-cf18-454c-9a38-3dee26e51a54",
+              "name": "block_number",
+              "value": "={{ $json.body.block_number }}",
+              "type": "string"
+            },
+            {
+              "id": "9de4bfce-06af-488a-8faa-f7a0e9f8d4a9",
+              "name": "zk_commitment",
+              "value": "={{ $json.body.zk_commitment }}",
+              "type": "string"
+            },
+            {
+              "id": "5d471dde-dc95-41b2-a486-497a87c310c7",
+              "name": "allocated_amount",
+              "value": "={{ $json.body.allocated_amount }}",
+              "type": "string"
+            },
+            {
+              "id": "07ada0b7-a317-4f5a-a3c7-382c958fbeca",
+              "name": "timestamp",
+              "value": "={{ $json.body.timestamp }}",
+              "type": "string"
+            },
+            {
+              "id": "28fa5bbc-4a75-4345-a1f2-071f81884946",
+              "name": "source",
+              "value": "Baladiya-Trust",
+              "type": "string"
+            },
+            {
+              "id": "fcc61b84-7c6d-44df-b87d-d681670baefb",
+              "name": "message",
+              "value": "Transaction ancree sur Anvil - Aucun versement reel",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "aee6a16e-389f-41ed-a416-4f95873fb7ce",
+      "name": "Send an Email Blockchain",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        832,
+        48
+      ],
+      "parameters": {
+        "fromEmail": "sender@example.invalid",
+        "toEmail": "auditor@example.invalid",
+        "subject": "={{ $json.subject }}",
+        "html": "=\n<div style=\"font-family:Arial;padding:25px;background:#f4f6f8\">\n\n<h2 style=\"color:#16803c\">\nBaladiya-Trust | Confirmation Blockchain\n</h2>\n\n<p>Bonjour,</p>\n\n<p>Une transaction a été ancrée sur notre blockchain locale Anvil.</p>\n\n<hr>\n\n<p><b>Workflow ID :</b> {{ $json.thread_id }}</p>\n\n<p><b>Transaction Hash :</b> {{ $json.tx_hash }}</p>\n\n<p><b>Numéro du bloc :</b> {{ $json.block_number }}</p>\n\n<p><b>Engagement cryptographique :</b> {{ $json.zk_commitment }}</p>\n\n<p><b>Montant de financement simulé :</b> {{ $json.allocated_amount }} TND</p>\n\n<p><b>Date :</b> {{ $json.timestamp }}</p>\n\n<p><b>Source :</b> {{ $json.source }}</p>\n\n<hr>\n\n<p style=\"color:#16803c\">\n<b>{{ $json.message }}</b>\n</p>\n\n<p>Environnement de test Anvil.\nAucun transfert financier réel.</p>\n\n<p>Cordialement,<br>\nBaladiya-Trust - Sovereign AI Platform</p>\n\n</div>\n",
+        "options": {}
+      },
+      "webhookId": "5232c381-38a9-49bd-8913-a9b99f11d4c3"
     }
   ],
-  "connections": {}
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "IF Blockchain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF Blockchain": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields Blockchain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields Blockchain": {
+      "main": [
+        [
+          {
+            "node": "Send an Email Blockchain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
 }

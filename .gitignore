@@ -29,3 +29,7 @@ broadcast/
 .idea/
 *.swp
 /tests/test_voice.m4a
+
+# Docker local secrets
+/.env.docker
+!/.env.docker.example

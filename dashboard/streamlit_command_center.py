@@ -8,11 +8,11 @@ import json
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# Import des skills Baladiya (Track 4)
-from agent.skills.tunisovereign_skills import (
-    DarjaDialectExtractionSkill,
-    NationalSovereigntyComplianceSkill,
-    ZKContractSettlementSkill,
+from dashboard.api_client import (
+    login_dashboard,
+    fetch_municipalities,
+    execute_graphql,
+    MUNICIPALITIES_QUERY,
 )
 
 st.set_page_config(page_title="Baladiya-Trust Command Center", layout="wide")
@@ -63,235 +63,718 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 
-# --- KPIs en haut ---
-col1, col2, col3, col4 = st.columns(4)
-col1.metric("Municipalités Actives", "4", "Kasserine, Gafsa...")
-col2.metric("Propositions Citoyennes", "27", "+5 cette semaine")
-col3.metric("Budget Total Alloué", "500K DT", "")
-col4.metric("Taux de Conformité", "92%", "Validé par l'IA")
 
-st.divider()
+# ==========================================
+# AUTHENTIFICATION JWT
+# ==========================================
 
-# --- Navigation ---
-page = st.sidebar.radio("📌 Navigation", [
-    "🚀 Simulateur d'Agent", 
-    "📊 Tableau de Bord", 
-    "🗺️ Carte des Projets",
-    "✅ Validation Humaine", 
-    "⚙️ Automatisation n8n", 
-    "🔗 GraphQL API"
-])
+if not st.session_state.get("access_token"):
 
-# --- PAGE 1 : Simulateur de l'agent Baladiya ---
-if page == "🚀 Simulateur d'Agent":
-    st.subheader("1. Simulateur de l'Agent Baladiya (LangGraph + MCP + ZK)")
-    st.info("Testez une proposition citoyenne en Darja et observez l'IA et la blockchain réagir.")
-    
-    with st.form("proposal_form"):
-        c1, c2 = st.columns(2)
-        darja_text = c1.text_input(
-            "Texte de la proposition citoyenne (Darja / Français)",
-            "Fama barcha 7ofrat fel kayes fi houmti, lazmenna urgent!"
+    st.subheader("Connexion au Command Center")
+
+    with st.form("login_form", clear_on_submit=True):
+        username = st.text_input("Nom d'utilisateur")
+        password = st.text_input(
+            "Mot de passe",
+            type="password"
         )
-        governorate = c2.selectbox(
-            "Municipalité", 
-            ["Kasserine", "Sidi Bouzid", "Gafsa", "Kairouan", "Sousse", "Tunis"]
-        )
-        s1, s2 = st.columns(2)
-        approved_units = s1.slider("Unités approuvées (Budget)", 1000.0, 20000.0, 4500.0, step=500.0)
-        max_quota = s2.slider("Plafond budgétaire max (DT)", 1000.0, 50000.0, 50000.0, step=1000.0)
-        
-        submitted = st.form_submit_button("🚀 Lancer l'Agent")
+        submitted = st.form_submit_button("Se connecter")
 
     if submitted:
-        with st.spinner("Exécution de l'agent..."):
-            try:
-                # Skill 1
-                s_darja = DarjaDialectExtractionSkill()
-                parsed_intent = s_darja.execute(darja_text, governorate)
-                # Skill 2
-                s_compliance = NationalSovereigntyComplianceSkill()
-                compliance_report = s_compliance.execute(approved_units, max_quota)
-                # Skill 3
-                try:
-                    s_zk = ZKContractSettlementSkill(rpc_url="http://localhost:8545")
-                    zk_receipt = s_zk.execute(
-                        node_code="BALADIYA-KASSERINE-01",
-                        approved_units=approved_units,
-                        max_quota=max_quota,
-                        governorate=governorate,
-                        thread_id="ds2-dashboard-thread-001"
-                    )
-                except Exception as e:
-                    zk_receipt = {
-                        "error": f"Blockchain locale non disponible : {str(e)}",
-                        "zk_commitment_hash": "0xMOCK_" + os.urandom(16).hex(),
-                        "tx_hash": "0xMOCK_TX_" + os.urandom(16).hex()
-                    }
+        try:
+            st.session_state["access_token"] = login_dashboard(
+                username, password
+            )
+            st.rerun()
 
-                st.success("✅ Agent exécuté avec succès !")
-                
-                st.subheader("🧠 Trace de l'agent")
-                st.write("1. ✅ DarjaDialectExtractionSkill")
-                st.write("2. ✅ NationalSovereigntyComplianceSkill")
-                st.write("3. ✅ ZKContractSettlementSkill")
+        except Exception:
+            st.error("Connexion impossible. Verifiez vos identifiants.")
 
-                st.subheader("📋 Résultats")
-                c1, c2, c3 = st.columns(3)
-                with c1:
-                    st.markdown("**Intention extraite (Skill 1)**")
-                    st.json(parsed_intent)
-                with c2:
-                    st.markdown("**Conformité (Skill 2)**")
-                    st.json(compliance_report)
-                with c3:
-                    st.markdown("**ZK & Blockchain (Skill 3)**")
-                    st.json(zk_receipt)
+    st.stop()
 
-                st.subheader("🎯 Recommandation finale")
-                if compliance_report.get("compliant"):
-                    st.success(f"Proposition VALIDÉE pour {governorate} — {approved_units} DT sur {max_quota} DT.")
-                else:
-                    st.error(f"Proposition REJETÉE — Dépassement du plafond ({approved_units} > {max_quota}).")
+token = st.session_state["access_token"]
 
-            except Exception as e:
-                st.error(f"❌ Erreur lors de l'exécution : {e}")
+if st.sidebar.button("Se deconnecter"):
+    st.session_state.pop("access_token", None)
+    st.session_state.pop("telemetry_cursor", None)
+    st.session_state.pop("telemetry_live_events", None)
+    st.rerun()
 
-# --- PAGE 2 : Tableau de Bord ---
-elif page == "📊 Tableau de Bord":
-    st.subheader("📊 Vue Globale des Municipalités")
-    st.info("Données simulées — À connecter avec GraphQL (Étudiant 1).")
-    
-    data = pd.DataFrame({
-        "Municipalité": ["Kasserine", "Sidi Bouzid", "Gafsa", "Kairouan"],
-        "Propositions": [12, 8, 4, 3],
-        "Budget (DT)": [50000, 35000, 20000, 15000],
-        "Conformité %": [95, 88, 100, 75],
-    })
-    st.dataframe(data, use_container_width=True)
-    st.bar_chart(data.set_index("Municipalité")[["Budget (DT)"]])
+try:
+    municipalities = fetch_municipalities(token)
+
+except Exception as exc:
+    st.error("Impossible de recuperer les donnees GraphQL.")
+    st.caption(str(exc))
+    st.stop()
+
 
 # ==========================================
-# OPTION 2 : CARTE GÉOGRAPHIQUE
+# INDICATEURS REELS
 # ==========================================
-elif page == "🗺️ Carte des Projets":
-    st.subheader("🗺️ Carte des Propositions Citoyennes")
-    st.info("Visualisation géographique des projets validés en Tunisie.")
-    
-    # Coordonnées GPS (Latitude, Longitude)
-    df_map = pd.DataFrame({
-        "lat": [35.1676, 35.0000, 34.4250, 35.6781, 35.8256, 36.8065],
-        "lon": [8.8365, 9.4833, 8.7842, 10.1000, 10.6084, 10.1815],
-        "Municipalité": ["Kasserine", "Sidi Bouzid", "Gafsa", "Kairouan", "Sousse", "Tunis"],
-        "Projets": [12, 8, 4, 3, 15, 25]
-    })
-    
-    # Affichage de la carte (plus la valeur "Projets" est grande, plus le point est gros)
-    st.map(df_map, latitude="lat", longitude="lon", size="Projets", color="#d32f2f")
-    
-    st.write("### Détails par Municipalité")
-    st.table(df_map.set_index("Municipalité")[["Projets"]])
 
-# --- PAGE 3 : Validation Humaine ---
-elif page == "✅ Validation Humaine":
-    st.subheader("✅ Validation Humaine (Human-in-the-Loop)")
-    st.warning("Mécanisme de reprise (interrupt/resume) de LangGraph.")
-    
-    st.write("**Proposition en attente :** P001 — Réparation des routes à Kasserine")
-    
-    col1, col2 = st.columns(2)
-    with col1:
-        if st.button("✅ Approuver le financement"):
-            st.success("✅ Financement approuvé ! La transaction a été envoyée à la blockchain.")
-            st.balloons()
-    with col2:
-        if st.button("❌ Rejeter"):
-            st.error("❌ Proposition rejetée. Le citoyen sera notifié via n8n.")
+proposals = [
+    proposal
+    for municipality in municipalities
+    for proposal in municipality["proposals"]
+]
 
-# --- PAGE 4 : Automatisation n8n ---
-elif page == "⚙️ Automatisation n8n":
-    st.subheader("⚙️ Intégration n8n (Workflows & Webhooks)")
-    st.info("Cette page envoie un vrai webhook HTTP à n8n lorsqu'une proposition est validée.")
-    
-    st.write("### 📡 Configuration du Webhook")
-    # On met l'URL par défaut de n8n en mode test
-    webhook_url = st.text_input("URL du Webhook n8n", "http://localhost:5678/webhook-test/baladiya-alert")
-    
-    st.write("### 📨 Simuler un envoi d'alerte")
-    alert_type = st.selectbox("Type d'alerte", ["SMS Citoyen", "Notification Telegram", "Email Auditeur"])
-    message = st.text_area("Message à envoyer", "Votre proposition P001 a été validée par la municipalité de Kasserine.")
-    
-    if st.button("🚀 Envoyer le Webhook (Réel)"):
-        with st.spinner("Envoi en cours vers n8n..."):
-            # Préparation des données à envoyer (payload)
-            payload = {
-                "alert_type": alert_type,
-                "message": message,
-                "timestamp": "2026-12-06T20:30:00Z",
-                "source": "Baladiya-Trust Dashboard"
+executions = [
+    execution
+    for proposal in proposals
+    for execution in proposal["agentExecutions"]
+]
+
+years = sorted({
+    budget["fiscalYear"]
+    for municipality in municipalities
+    for budget in municipality["budgets"]
+}, reverse=True)
+
+year = st.sidebar.selectbox("Exercice budgetaire", years) if years else None
+
+budgets = [
+    budget
+    for municipality in municipalities
+    for budget in municipality["budgets"]
+    if budget["fiscalYear"] == year
+]
+
+total_budget = sum(b["totalEnvelope"] for b in budgets)
+
+compliant = sum(
+    e["policyCompliant"] is True
+    for e in executions
+)
+
+compliance_rate = (
+    100 * compliant / len(executions)
+    if executions else None
+)
+
+c1, c2, c3, c4 = st.columns(4)
+
+c1.metric("Municipalites", len(municipalities))
+c2.metric("Propositions citoyennes", len(proposals))
+c3.metric("Budget total", f"{total_budget:,.0f} TND")
+c4.metric(
+    "Conformite des executions",
+    f"{compliance_rate:.1f}%" if compliance_rate is not None else "N/A"
+)
+
+st.caption("Source : Django ORM via Strawberry GraphQL")
+st.divider()
+
+
+# ==========================================
+# NAVIGATION
+# ==========================================
+
+page = st.sidebar.radio("Navigation", [
+    "Tableau de bord",
+    "Simulateur d'agent",
+    "Carte des projets",
+    "Validation humaine",
+    "Automatisation n8n",
+    "GraphQL API"
+])
+
+
+
+# ==========================================
+# LIVE SSE MONITORING
+# ==========================================
+
+@st.fragment(run_every=3)
+def live_telemetry_panel():
+
+    from dashboard.sse_client import receive_telemetry_events
+
+    try:
+
+        result = receive_telemetry_events(
+            token,
+            st.session_state.get("telemetry_cursor")
+        )
+
+        st.session_state["telemetry_cursor"] = result["last_id"]
+
+        if result["events"]:
+
+            history = st.session_state.get(
+                "telemetry_live_events", []
+            )
+
+            st.session_state["telemetry_live_events"] = (
+                history + result["events"]
+            )[-10:]
+
+            st.rerun()
+
+        st.success("SSE connecte - Surveillance en temps reel")
+
+        history = st.session_state.get(
+            "telemetry_live_events", []
+        )
+
+        if history:
+
+            latest = history[-1]
+
+            message = (
+                f'{latest["chantier_code"]} | '
+                f'{latest["anomaly_type"]} | '
+                f'{latest["severity"]}'
+            )
+
+            if latest["is_anomaly"]:
+                st.error("ALERTE : " + message)
+            else:
+                st.success("Nouvelle inspection : " + message)
+
+            with st.expander("Derniers evenements SSE"):
+                st.dataframe(
+                    pd.DataFrame(history)[[
+                        "reading_id",
+                        "chantier_code",
+                        "governorate",
+                        "anomaly_type",
+                        "severity",
+                        "received_at"
+                    ]],
+                    hide_index=True
+                )
+
+        else:
+            st.caption("En attente de nouvelles inspections.")
+
+    except Exception:
+        st.warning(
+            "Flux SSE indisponible. "
+            "Verifiez la connexion ou reconnectez-vous."
+        )
+
+
+if page in ("Tableau de bord", "Carte des projets"):
+
+    if st.sidebar.checkbox("Surveillance SSE en direct", value=True):
+        live_telemetry_panel()
+
+
+if page == "Tableau de bord":
+
+    st.subheader("Vue globale des municipalites")
+
+    rows = []
+
+    for municipality in municipalities:
+
+        selected = [
+            b for b in municipality["budgets"]
+            if b["fiscalYear"] == year
+        ]
+
+        rows.append({
+            "Municipalite": municipality["name"],
+            "Gouvernorat": municipality["governorate"],
+            "Propositions": len(municipality["proposals"]),
+            "Budget total TND": sum(
+                b["totalEnvelope"] for b in selected
+            ),
+            "Budget engage TND": sum(
+                b["committedAmount"] for b in selected
+            ),
+            "Budget disponible TND": sum(
+                b["availableAmount"] for b in selected
+            )
+        })
+
+    if rows:
+        df = pd.DataFrame(rows)
+
+        st.dataframe(df, use_container_width=True)
+
+        st.bar_chart(
+            df.set_index("Municipalite")[
+                ["Budget engage TND", "Budget disponible TND"]
+            ]
+        )
+    else:
+        st.info("Aucune municipalite accessible.")
+
+    st.subheader("Propositions citoyennes")
+
+    if proposals:
+        st.dataframe(pd.DataFrame([
+            {
+                "ID": p["id"],
+                "Titre": p["title"],
+                "Categorie": p["category"],
+                "Statut": p["status"],
+                "Contributions TND": p["totalContributions"],
+                "Votes": p["votesCount"]
             }
-            
-            try:
-                # Le VRAI appel HTTP vers n8n
-                response = requests.post(webhook_url, json=payload, timeout=5)
-                
-                # Vérifier si n8n a bien reçu le message (Code HTTP 200)
-                if response.status_code == 200:
-                    st.success("✅ Webhook envoyé avec succès à n8n !")
-                    st.json({
-                        "status": "success",
-                        "n8n_response": response.text if response.text else "Reçu (Workflow déclenché)",
-                        "payload_envoyé": payload
-                    })
-                else:
-                    st.warning(f"⚠️ n8n a répondu avec le code {response.status_code}")
-                    st.text(response.text)
-                    
-            except requests.exceptions.ConnectionError:
-                st.error("❌ Impossible de joindre n8n. Êtes-vous sûr que n8n est lancé sur le port 5678 ?")
-                st.info("💡 Astuce : Lancez n8n avec Docker avant de tester.")
-            except Exception as e:
-                st.error(f"❌ Erreur inattendue : {e}")
-# --- PAGE 5 : GraphQL Playground (Simulé) ---
-elif page == "🔗 GraphQL API":
-    st.subheader("🔗 Strawberry GraphQL Gateway (Simulation)")
-    st.info("Cette page montre comment le dashboard interroge les données de l'Étudiant 1 via GraphQL.")
-    
-    st.write("### 📝 Requête GraphQL")
-    st.code("""
-query GetMunicipalData {
-  municipality(name: "Kasserine") {
-    id
-    budgetTotal
-    proposals {
-      id
-      title
-      status
-      estimatedCost
-      zkReceiptHash
+            for p in proposals
+        ]), use_container_width=True)
+
+    st.subheader("Transactions blockchain verifiees")
+
+    receipts = [
+        {
+            "Thread ID": e["threadId"],
+            "Transaction": e["zkReceipt"]["txHash"],
+            "Bloc": e["zkReceipt"]["blockNumber"],
+            "Montant municipal TND": e["municipalMatching"],
+            "Mode": e["zkReceipt"]["mode"],
+            "Fonds reels transferes": e["zkReceipt"]["fundsReleased"]
+        }
+        for e in executions
+        if e.get("zkReceipt")
+        and e["zkReceipt"]["verified"] is True
+    ]
+
+    if receipts:
+        st.dataframe(
+            pd.DataFrame(receipts),
+            use_container_width=True
+        )
+        st.caption("Blockchain locale de test Anvil.")
+    else:
+        st.info("Aucun recu blockchain verifie.")
+
+
+
+elif page == "Simulateur d'agent":
+
+    from dashboard.agent_runner import start_proposal_workflow
+
+    st.subheader("Simulateur de l'agent Baladiya-Trust")
+
+    st.info(
+        "LangGraph + FastMCP + Quadratic Funding "
+        "+ PostgreSQL Checkpoint"
+    )
+
+    eligible = {
+        p["id"]: p
+        for p in proposals
+        if p["status"] in ("SUBMITTED", "UNDER_REVIEW")
+        and not any(
+            e["humanDecision"] == "PENDING"
+            for e in p["agentExecutions"]
+        )
     }
-  }
-}
-    """, language="graphql")
-    
-    if st.button("▶️ Exécuter la requête GraphQL"):
-        with st.spinner("Interrogation de l'API..."):
-            fake_response = {
-                "data": {
-                    "municipality": {
-                        "id": "MUN-001",
-                        "budgetTotal": 500000,
-                        "proposals": [
-                            {
-                                "id": "P001",
-                                "title": "Réparation des routes",
-                                "status": "APPROVED",
-                                "estimatedCost": 4500,
-                                "zkReceiptHash": "0xaeebff7a..."
-                            }
-                        ]
-                    }
-                }
+
+    if not eligible:
+
+        st.warning(
+            "Aucune nouvelle proposition disponible "
+            "pour le moment."
+        )
+
+    else:
+
+        selected = st.selectbox(
+            "Selectionner une proposition citoyenne",
+            list(eligible.keys()),
+            format_func=lambda x: eligible[x]["title"]
+        )
+
+        proposal = eligible[selected]
+
+        st.write("Description :", proposal["description"])
+        st.write("Categorie :", proposal["category"])
+        st.write("Localisation :", proposal["location"])
+
+        st.metric(
+            "Contributions citoyennes",
+            f'{proposal["totalContributions"]:,.0f} TND'
+        )
+
+        if st.button("Lancer l'agent LangGraph"):
+
+            try:
+
+                with st.spinner("Execution du workflow LangGraph..."):
+
+                    result = start_proposal_workflow(
+                        token,
+                        selected
+                    )
+
+                st.write("Thread ID :", result["thread_id"])
+
+                if result["success"] and result["approval_pending"]:
+
+                    st.success(
+                        "Workflow suspendu en attente "
+                        "de validation humaine."
+                    )
+
+                    st.info(
+                        "Checkpoint sauvegarde dans PostgreSQL."
+                    )
+
+                else:
+
+                    st.warning(
+                        "Workflow non confirme en attente "
+                        "de validation. Verifiez le thread "
+                        "avant toute nouvelle tentative."
+                    )
+
+            except Exception as exc:
+
+                st.error(str(exc))
+
+
+
+elif page == "Validation humaine":
+
+    from dashboard.agent_runner import (
+        decide_workflow,
+        resume_workflow
+    )
+
+    st.subheader("Validation humaine - Human-in-the-Loop")
+
+    st.info(
+        "Les decisions sont enregistrees dans Django "
+        "avec le compte authentifie de l'auditeur."
+    )
+
+    pending = {
+        str(e["id"]): (p, e)
+        for p in proposals
+        for e in p["agentExecutions"]
+        if e["humanDecision"] == "PENDING"
+        and e["threadId"].startswith("dashboard-")
+    }
+
+    if not pending:
+
+        st.info("Aucune proposition en attente de validation.")
+
+    else:
+
+        selected = st.selectbox(
+            "Proposition en attente",
+            list(pending.keys()),
+            format_func=lambda x: pending[x][0]["title"]
+        )
+
+        proposal, execution = pending[selected]
+
+        st.write("Thread ID :", execution["threadId"])
+        st.write("Description :", proposal["description"])
+        st.write("Statut :", execution["humanDecision"])
+        st.write("Controle des anomalies :", execution["anomalyStatus"])
+
+        c1, c2, c3 = st.columns(3)
+
+        c1.metric(
+            "Contributions",
+            f'{proposal["totalContributions"]:,.0f} TND'
+        )
+
+        c2.metric(
+            "Financement municipal",
+            f'{execution["municipalMatching"]:,.0f} TND'
+        )
+
+        c3.metric(
+            "Financement total",
+            f'{execution["totalFunding"]:,.0f} TND'
+        )
+
+        if execution["policyCompliant"]:
+            st.success("Policy Gate : conforme")
+        else:
+            st.error("Policy Gate : non conforme")
+
+        c1, c2 = st.columns(2)
+
+        decision = None
+
+        if c1.button(
+            "Approuver le financement",
+            disabled=not execution["policyCompliant"]
+        ):
+            decision = "APPROVED"
+
+        if c2.button("Rejeter le financement"):
+            decision = "REJECTED"
+
+        if decision:
+
+            try:
+
+                saved = decide_workflow(
+                    token,
+                    selected,
+                    decision
+                )
+
+                st.success(
+                    "Decision authentifiee enregistree dans Django."
+                )
+
+                st.json({
+                    "result_id": saved["id"],
+                    "human_decision": saved["human_decision"],
+                    "decided_by": saved["decided_by"],
+                    "decided_at": saved["decided_at"]
+                })
+
+                try:
+                    with st.spinner(
+                        "Restauration du checkpoint PostgreSQL..."
+                    ):
+                        final = resume_workflow(
+                            token,
+                            saved["thread_id"]
+                        )
+
+                    st.success(
+                        "Workflow LangGraph termine avec succes."
+                    )
+
+                    st.json({
+                        "thread_id": final["thread_id"],
+                        "status": final["status"],
+                        "funds_released": False
+                    })
+
+                    st.caption(
+                        "Mode demonstration : aucun transfert "
+                        "de fonds reels."
+                    )
+
+                except Exception as exc:
+                    st.warning(
+                        "Decision enregistree dans Django, "
+                        "mais reprise LangGraph non confirmee."
+                    )
+                    st.write("Thread ID :", saved["thread_id"])
+                    st.error(str(exc))
+
+            except Exception as exc:
+                st.error(str(exc))
+
+
+
+elif page == "Carte des projets":
+
+    st.subheader("Carte des inspections de chantiers")
+
+    st.info(
+        "Donnees GPS simulees, transmises par gRPC "
+        "et analysees par Machine Learning."
+    )
+
+    query = """
+    query {
+      telemetryInspections {
+        chantierCode
+        governorate
+        latitude
+        longitude
+        isAnomaly
+        anomalyType
+        severity
+        dataSource
+        receivedAt
+      }
+    }
+    """
+
+    try:
+
+        data = execute_graphql(token, query)
+
+        inspections = data["telemetryInspections"]
+
+        if not inspections:
+
+            st.info("Aucune inspection disponible.")
+
+        else:
+
+            df = pd.DataFrame(inspections)
+
+            anomalies = int(df["isAnomaly"].sum())
+
+            c1, c2, c3 = st.columns(3)
+
+            c1.metric("Chantiers suivis", len(df))
+            c2.metric("Inspections normales", len(df) - anomalies)
+            c3.metric("Anomalies detectees", anomalies)
+
+            df["color"] = df["isAnomaly"].map({
+                True: "#EF4444",
+                False: "#22C55E"
+            })
+
+            st.map(
+                df,
+                latitude="latitude",
+                longitude="longitude",
+                color="color",
+                size=250
+            )
+
+            st.markdown(
+                "?? Inspection normale | ?? Anomalie detectee"
+            )
+
+            st.subheader("Derniere inspection par chantier")
+
+            st.dataframe(
+                df[[
+                    "chantierCode",
+                    "governorate",
+                    "anomalyType",
+                    "severity",
+                    "receivedAt"
+                ]],
+                use_container_width=True,
+                hide_index=True
+            )
+
+            st.caption(
+                "Source : Simulateur - gRPC - ML - Django - GraphQL. "
+                "Positions GPS simulees."
+            )
+
+    except Exception as exc:
+
+        st.error("Impossible de charger les inspections.")
+        st.caption(str(exc))
+
+
+
+elif page == "Automatisation n8n":
+
+    from datetime import datetime, timezone
+
+    st.subheader("Automatisation n8n - Baladiya-Trust")
+
+    mode = st.radio(
+        "Mode du webhook",
+        ["Test", "Production"]
+    )
+
+    webhook_url = (
+        os.getenv("BALADIYA_N8N_TEST_WEBHOOK_URL", "http://127.0.0.1:5678/webhook-test/baladiya-alert")
+        if mode == "Test"
+        else os.getenv("BALADIYA_N8N_WEBHOOK_URL", "http://127.0.0.1:5678/webhook/baladiya-alert")
+    )
+
+    st.code(webhook_url)
+
+    query = """
+    {
+      telemetryInspections {
+        chantierCode
+        governorate
+        isAnomaly
+        anomalyType
+        severity
+      }
+    }
+    """
+
+    try:
+
+        data = execute_graphql(token, query)
+
+        anomalies = {
+            item["chantierCode"]: item
+            for item in data["telemetryInspections"]
+            if item["isAnomaly"]
+            and item["severity"] == "CRITICAL"
+        }
+
+        if not anomalies:
+
+            st.info("Aucune anomalie critique disponible.")
+
+        else:
+
+            selected = st.selectbox(
+                "Selectionner une anomalie critique",
+                list(anomalies.keys())
+            )
+
+            anomaly = anomalies[selected]
+
+            payload = {
+                "event_type": "CRITICAL_ANOMALY",
+                "chantier_code": selected,
+                "governorate": anomaly["governorate"],
+                "anomaly_type": anomaly["anomalyType"],
+                "severity": anomaly["severity"],
+                "alert_type": "Notification Auditeur",
+                "message": (
+                    f'Alerte critique sur {selected}: '
+                    f'{anomaly["anomalyType"]}'
+                ),
+                "timestamp": datetime.now(timezone.utc).isoformat(),
+                "source": "Baladiya-Trust"
             }
-            st.success("✅ Données reçues (Simulation)")
-            st.json(fake_response)
+
+            st.subheader("Evenement a transmettre")
+            st.json(payload)
+
+            if st.button("Envoyer le webhook n8n"):
+
+                import os
+
+                secret = os.getenv("BALADIYA_N8N_SECRET")
+
+                if not secret:
+                    raise RuntimeError(
+                        "Missing BALADIYA_N8N_SECRET configuration."
+                    )
+
+                response = requests.post(
+                    webhook_url,
+                    json=payload,
+                    headers={
+                        "X-Baladiya-Secret": secret
+                    },
+                    timeout=10,
+                    allow_redirects=False
+                )
+
+                st.write("HTTP Status:", response.status_code)
+
+                if 200 <= response.status_code < 300:
+                    st.success("Webhook accepte par n8n.")
+                    st.write(response.text)
+                else:
+                    st.error(response.text)
+
+    except Exception as exc:
+        st.error(str(exc))
+
+
+elif page == "GraphQL API":
+
+    st.subheader("Strawberry GraphQL Gateway")
+
+    st.code(MUNICIPALITIES_QUERY, language="graphql")
+
+    if st.button("Executer la requete GraphQL"):
+        try:
+            data = execute_graphql(
+                token, MUNICIPALITIES_QUERY
+            )
+            st.success("Reponse recue depuis Django.")
+            st.json(data)
+        except Exception as exc:
+            st.error(str(exc))
+
+
+else:
+    st.info("Module en cours de connexion au backend.")

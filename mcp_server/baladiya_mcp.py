@@ -238,9 +238,26 @@ def municipal_auditor_prompt(municipality: str) -> str:
 
 @mcp.tool()
 def detect_project_anomaly(telemetry: dict) -> dict:
-    """Detect anomalies in municipal construction projects."""
+    """Detect anomalies directly or retrieve a gRPC evaluation."""
 
-    return detect_anomaly(telemetry)
+    mode = telemetry.get("evaluation_mode", "DIRECT")
+
+    if mode == "DIRECT":
+        return detect_anomaly(telemetry)
+
+    if mode == "GRPC":
+        from agent.grpc_telemetry_client import evaluate_chantier
+
+        if set(telemetry) - {"evaluation_mode", "chantier_code"}:
+            raise ValueError(
+                "GRPC mode expects an existing chantier identifier only"
+            )
+
+        return evaluate_chantier(
+            telemetry.get("chantier_code", "")
+        )
+
+    raise ValueError("Unknown telemetry evaluation mode")
 
 
 @mcp.tool()

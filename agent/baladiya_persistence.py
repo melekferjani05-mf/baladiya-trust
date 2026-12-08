@@ -1,3 +1,4 @@
+import os
 
 import asyncio
 import sys
@@ -9,13 +10,16 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 def get_database_connection():
 
-    password = getpass("PostgreSQL password: ")
+    password = os.getenv("BALADIYA_POSTGRES_PASSWORD")
+
+    if not password:
+        password = getpass("PostgreSQL password: ")
 
     return make_conninfo(
-        host="localhost",
-        port=5432,
-        dbname="baladiya_checkpoints",
-        user="baladiya_agent",
+        host=os.getenv("BALADIYA_POSTGRES_HOST", "localhost"),
+        port=int(os.getenv("BALADIYA_POSTGRES_PORT", "5432")),
+        dbname=os.getenv("BALADIYA_POSTGRES_DB", "baladiya_checkpoints"),
+        user=os.getenv("BALADIYA_POSTGRES_USER", "baladiya_agent"),
         password=password,
         connect_timeout=10
     )
