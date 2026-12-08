@@ -1,14 +1,13 @@
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TransactionTestCase
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
 from core.models import ChantierTelemetryReading
 
 
-class SSETests(TestCase):
+class SSETests(TransactionTestCase):
 
     def setUp(self):
         User = get_user_model()
@@ -79,8 +78,7 @@ class SSETests(TestCase):
         response = self.connect(self.admin, "-1")
         self.assertEqual(response.status_code, 400)
 
-    @patch("dashboard.sse_server.close_old_connections")
-    def test_real_sse_event(self, mocked_close):
+    def test_real_sse_event(self):
 
         response = self.connect(self.admin)
 
@@ -105,8 +103,7 @@ class SSETests(TestCase):
         finally:
             response.close()
 
-    @patch("dashboard.sse_server.close_old_connections")
-    def test_auditor_governorate_scope(self, mocked_close):
+    def test_auditor_governorate_scope(self):
 
         response = self.connect(self.auditor)
 
@@ -125,8 +122,7 @@ class SSETests(TestCase):
         finally:
             response.close()
 
-    @patch("dashboard.sse_server.close_old_connections")
-    def test_cursor_recovery(self, mocked_close):
+    def test_cursor_recovery(self):
 
         response = self.connect(
             self.admin,

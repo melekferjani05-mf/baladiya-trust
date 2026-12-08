@@ -74,6 +74,9 @@ Existing eligible blockchain receipts may be notified.
 - Exactly-once email delivery is not guaranteed.
 - Blockchain transactions use a local Anvil test network.
 - No real financial transfer is performed.
-- Docker integration requires runtime validation.
+- Docker runtime validation completed successfully.
+- Both notification branches executed successfully in n8n.
+- SMTP authentication errors were followed by successful executions.
+- Final inbox delivery remains to be confirmed.
 
 <!-- Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali -->

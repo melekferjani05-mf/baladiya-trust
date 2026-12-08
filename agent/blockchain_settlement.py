@@ -68,6 +68,20 @@ def anchor_test_receipt(state):
     address = os.environ["CONTRACT_ADDRESS"]
     governorate = os.environ["BALADIYA_SETTLEMENT_GOVERNORATE"]
 
+    from core.blockchain_receipts import normalize_governorate
+
+    municipality = state["municipality"]
+
+    parsed = state.get("parsed_proposal", {})
+
+    if parsed and normalize_governorate(
+        parsed["municipality"]
+    ) != normalize_governorate(municipality):
+        raise ValueError("Inconsistent proposal municipality")
+
+    if normalize_governorate(governorate) != normalize_governorate(municipality):
+        raise ValueError("Settlement governorate mismatch")
+
     skill = ZKContractSettlementSkill(rpc_url=rpc_url)
     client = skill.client
     w3 = client.w3

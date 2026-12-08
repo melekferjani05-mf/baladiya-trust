@@ -2,7 +2,31 @@
 
 Date: 2026-12-08
 
-## Automated tests
+## Final automated tests under Docker
+
+| Test suite | Passed | Failed |
+|---|---:|---:|
+| Main pytest suite | 146 | 0 |
+| Django test suite | 52 | 0 |
+| TOTAL | 198 | 0 |
+
+Both test suites completed successfully under Docker.
+The total represents cumulative test executions.
+
+## Docker runtime validation
+
+- All 10 configured services started successfully.
+- 8 long-running services operational.
+- 2 initialization services completed with exit code 0.
+- PostgreSQL and Django health checks passed.
+- Smart contract deployment completed successfully.
+- Streamlit dashboard accessible with GraphQL-backed data.
+- Live SSE connection established.
+- Both n8n notification branches executed successfully.
+- SMTP nodes completed successfully.
+- PostgreSQL integration test enabled under Docker.
+
+## Previous automated test results (historical)
 
 | Test suite | Passed | Failed |
 |---|---:|---:|
@@ -52,8 +76,9 @@ executed successfully.
 
 ## Known limitations
 
-- Docker runtime validation remains pending because
-  Docker Desktop and WSL are not installed.
+- Final Docker runtime validation completed locally.
+- Email receipt in the destination inbox remains to be confirmed.
+- Notification worker may terminate when n8n rejects an event.
 - Redis is declared but not actively used by Django.
 - Blockchain anchoring uses a local Anvil test network.
 - Cryptographic commitments are not full ZK proofs.

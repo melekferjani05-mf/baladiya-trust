@@ -257,3 +257,34 @@ def test_node_requires_review_on_failure(state, blockchain):
     assert result["zk_receipt"]["funds_released"] is False
 
 # Baladiya-Trust - Technical responsibilities: Jebari Mootassem
+
+def test_governorate_normalization():
+    from core.blockchain_receipts import normalize_governorate
+
+    assert normalize_governorate("Kasserine") == normalize_governorate(
+        "Municipalit\u00e9 de Kasserine"
+    )
+
+    assert normalize_governorate("Kasserine") != normalize_governorate(
+        "Sfax"
+    )
+
+
+def test_wrong_governorate_rejected(state, blockchain, monkeypatch):
+    monkeypatch.setenv(
+        "BALADIYA_SETTLEMENT_GOVERNORATE", "Sfax"
+    )
+
+    with pytest.raises(ValueError, match="Settlement governorate mismatch"):
+        anchor_test_receipt(state)
+
+    blockchain[0].execute.assert_not_called()
+
+
+def test_inconsistent_municipality_rejected(state, blockchain):
+    state["parsed_proposal"] = {"municipality": "Sfax"}
+
+    with pytest.raises(ValueError, match="Inconsistent proposal municipality"):
+        anchor_test_receipt(state)
+
+    blockchain[0].execute.assert_not_called()

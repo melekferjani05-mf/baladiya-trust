@@ -4,6 +4,32 @@ from decimal import Decimal
 from pathlib import Path
 
 
+
+def normalize_governorate(value):
+    import unicodedata
+
+    if not isinstance(value, str):
+        raise ValueError("Invalid governorate")
+
+    value = unicodedata.normalize("NFKD", value)
+    value = "".join(
+        c for c in value
+        if not unicodedata.combining(c)
+    )
+
+    value = " ".join(value.casefold().split())
+
+    prefix = "municipalite de "
+
+    if value.startswith(prefix):
+        value = value[len(prefix):].strip()
+
+    if not value:
+        raise ValueError("Empty governorate")
+
+    return value
+
+
 def verify_settlement_receipt(result, tx_hash):
     from web3 import Web3
     from solcx import compile_source
@@ -105,7 +131,7 @@ def verify_settlement_receipt(result, tx_hash):
 
     if (
         event["agentThreadId"] != result.thread_id
-        or event["governorate"] != municipality
+        or normalize_governorate(event["governorate"]) != normalize_governorate(municipality)
         or event["allocatedUnits"] != int(amount)
         or event["maxQuotaUnits"] != int(quota)
     ):
@@ -118,7 +144,7 @@ def verify_settlement_receipt(result, tx_hash):
     ).call()
 
     if (
-        stored[1] != municipality
+        stored[1] != event["governorate"]
         or stored[2] != result.thread_id
         or stored[3] != int(amount)
         or stored[4] != int(quota)
@@ -134,7 +160,7 @@ def verify_settlement_receipt(result, tx_hash):
         "contract_address": address,
         "block_number": receipt.blockNumber,
         "agent_thread_id": result.thread_id,
-        "governorate": municipality,
+        "governorate": event["governorate"],
         "public_inputs": {
             "allocated_units": int(amount),
             "max_quota_units": int(quota),
