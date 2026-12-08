@@ -84,3 +84,5 @@ def serve(port: int = 50051):
 
 if __name__ == "__main__":
     serve()
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

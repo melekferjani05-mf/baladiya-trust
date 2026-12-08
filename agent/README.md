@@ -997,3 +997,5 @@ Melek Ferjani — Student 3
 TuniSovereign-AI — Baladiya-Trust
 
 Academic Year 2026–2027
+
+<!-- Baladiya-Trust - Technical responsibilities: Melek Ferjani -->

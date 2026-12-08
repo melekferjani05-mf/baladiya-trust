@@ -26,3 +26,5 @@ plotly>=5.24.1
 requests>=2.32.3
 groq
 pytest
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali

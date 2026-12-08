@@ -103,3 +103,5 @@ def test_grpc_rejects_unexpected_telemetry():
             "chantier_code": "TUN-ECL-001",
             "budget_verse_pct": 60
         })
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen, Melek Ferjani

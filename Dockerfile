@@ -24,3 +24,5 @@ COPY . .
 EXPOSE 8000 8501 50051
 
 CMD ["python", "manage.py", "runserver", "0.0.0.0:8000"]
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

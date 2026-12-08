@@ -145,3 +145,5 @@ class SSETests(TestCase):
 
         finally:
             response.close()
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

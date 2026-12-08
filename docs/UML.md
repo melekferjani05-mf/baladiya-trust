@@ -174,3 +174,5 @@ sequenceDiagram
     AG->>API: GET /api/v1/agent-results/?thread_id=...
     API-->>AG: human_decision (reprise du workflow)
 ```
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim -->

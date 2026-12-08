@@ -144,3 +144,5 @@ def verify_settlement_receipt(result, tx_hash):
         "test_network_only": True,
         "funds_released": False
     }
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Jebari Mootassem

@@ -174,3 +174,5 @@ def test_location_normalization(deduplicator, proposals):
 
     assert result["is_potential_duplicate"] is True
     assert result["analysis_method"] == "GROQ_LLM"
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

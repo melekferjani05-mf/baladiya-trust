@@ -235,3 +235,5 @@ class IntegrationTests(APITestCase):
         self.client.force_authenticate(self.citizen)
         r = self.client.get("/api/v1/agent-results/")
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim

@@ -129,3 +129,5 @@ class BlockchainReceiptTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Jebari Mootassem

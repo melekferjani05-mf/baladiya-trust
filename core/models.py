@@ -177,3 +177,5 @@ class ChantierTelemetryReading(models.Model):
 
     def __str__(self):
         return f"{self.chantier_code} - {self.anomaly_type}"
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Jebari Mootassem

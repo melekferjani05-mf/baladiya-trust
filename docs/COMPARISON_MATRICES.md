@@ -218,3 +218,5 @@ Machine Learning identifies construction anomalies.
 The prototype demonstrates validated service integration,
 while clearly distinguishing simulations and pending components
 from the implemented and tested functionality.
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali -->

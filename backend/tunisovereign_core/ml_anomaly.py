@@ -53,3 +53,5 @@ if __name__ == "__main__":
     engine = TunisianTelemetryAnomalyEngine()
     metrics = engine.fit_and_evaluate_synthetic_benchmark()
     print("ML Anomaly Evaluation Metrics:", metrics)
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

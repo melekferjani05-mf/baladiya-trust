@@ -30,3 +30,5 @@ message AuditResponse {
   string status = 1;
   string tx_hash = 2;
 }
+
+// Baladiya-Trust - Technical responsibilities: Houmli Rawen

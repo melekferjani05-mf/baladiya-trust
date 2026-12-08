@@ -57,3 +57,5 @@ class VoiceTranscriber:
             "transcription_method": "GROQ_WHISPER",
             "requires_human_review": True
         }
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

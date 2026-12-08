@@ -189,3 +189,5 @@ class DarjaProposalClustererSkill:
             result["fallback_used"] = True
 
             return result
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

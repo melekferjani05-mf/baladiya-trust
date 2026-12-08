@@ -389,3 +389,5 @@ Dashed connections represent collective integrations that require further valida
 The class diagram represents the main implementation classes
 and framework components. Method signatures are simplified
 for architectural readability.
+
+<!-- Baladiya-Trust - Technical responsibilities: Melek Ferjani -->

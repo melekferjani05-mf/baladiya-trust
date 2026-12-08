@@ -255,3 +255,5 @@ def test_node_requires_review_on_failure(state, blockchain):
     assert result["status"] == "REQUIRES_REVIEW"
     assert result["zk_receipt"]["verified"] is False
     assert result["zk_receipt"]["funds_released"] is False
+
+# Baladiya-Trust - Technical responsibilities: Jebari Mootassem

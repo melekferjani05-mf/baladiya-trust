@@ -102,3 +102,5 @@ def generate_sse_events(user, after_id=None):
 
     finally:
         close_old_connections()
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

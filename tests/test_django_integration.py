@@ -188,3 +188,5 @@ def test_authenticated_human_decision(monkeypatch):
 
     assert result["human_decision"] == "APPROVED"
     assert result["decided_by"] == 5
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Melek Ferjani

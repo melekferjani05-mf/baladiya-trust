@@ -74,3 +74,5 @@ def telemetry_events(request):
     response["X-Accel-Buffering"] = "no"
 
     return response
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

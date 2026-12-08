@@ -68,3 +68,5 @@ def test_human_review_required(estimator):
 
     assert result["requires_human_review"] is True
     assert result["estimation_method"] == "SIMULATED_UNIT_COST"
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

@@ -322,3 +322,5 @@ class DjangoAPIClient:
             )
 
         return response
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Melek Ferjani, Jebari Mootassem

@@ -102,3 +102,5 @@ class AgentWorkflowResultSerializer(serializers.ModelSerializer):
             "tx_hash",
             "zk_receipt"
         ]
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Jebari Mootassem

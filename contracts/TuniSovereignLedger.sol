@@ -90,3 +90,5 @@ contract TuniSovereignLedger {
         return true;
     }
 }
+
+// Baladiya-Trust - Technical responsibilities: Jebari Mootassem

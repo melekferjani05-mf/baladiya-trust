@@ -317,3 +317,5 @@ def simulate_residency_vote(
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen, Melek Ferjani

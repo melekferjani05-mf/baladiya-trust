@@ -115,3 +115,5 @@ def test_invalid_voting_response(
 
     assert result["status"] == "REQUIRES_REVIEW"
     assert result["voting_result"] == {}
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani, Jebari Mootassem

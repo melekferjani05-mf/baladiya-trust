@@ -252,3 +252,5 @@ class AgentWorkflowResultViewSet(FilterByParamsMixin, viewsets.ModelViewSet):
             ) from exc
 
         return Response(self.get_serializer(result).data)
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Jebari Mootassem

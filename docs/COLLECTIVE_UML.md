@@ -327,3 +327,5 @@ Pending collective integration:
 
 The diagrams distinguish validated implementation from
 the final target architecture.
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali -->

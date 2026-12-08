@@ -55,3 +55,5 @@ def evaluate_chantier(chantier_code: str) -> dict:
         "data_source": "GRPC_TELEMETRY",
         "evaluation_scope": "LATEST_RECEIVED_READING"
     }
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen, Melek Ferjani

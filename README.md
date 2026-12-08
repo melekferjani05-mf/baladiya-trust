@@ -728,3 +728,5 @@ funding commitment on a local Foundry Anvil blockchain.
 - Blockchain settlement is disabled by default.
 - Automatic receipt registration is implemented; receipt recovery
   and manual REST registration have been exercised.
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali -->

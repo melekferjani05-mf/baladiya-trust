@@ -79,3 +79,5 @@ def sovereign_auditor_system_prompt(track_name: str, governorate: str) -> str:
 
 if __name__ == "__main__":
     mcp.run()
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

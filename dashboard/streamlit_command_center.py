@@ -778,3 +778,5 @@ elif page == "GraphQL API":
 
 else:
     st.info("Module en cours de connexion au backend.")
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

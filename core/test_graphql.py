@@ -134,3 +134,5 @@ class GraphQLTests(TestCase):
         self.assertEqual(budget["fiscalYear"], 2026)
         self.assertEqual(budget["totalEnvelope"], 50000)
         self.assertEqual(budget["availableAmount"], 50000)
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

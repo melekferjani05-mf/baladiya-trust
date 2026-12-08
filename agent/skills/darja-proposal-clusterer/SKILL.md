@@ -83,3 +83,5 @@ Expected cluster key:
 ## Tests
 
     python -m pytest tests/test_darja_proposal_clusterer.py -v
+
+<!-- Baladiya-Trust - Technical responsibilities: Melek Ferjani -->

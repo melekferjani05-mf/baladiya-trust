@@ -124,3 +124,5 @@ if __name__ == "__main__":
         print(f"{name:<32}{t:>10.2f}{n / t:>12.0f}{size:>22.0f}")
     print(f"\ngRPC streaming est {t_rest / t_stream:.1f}x plus rapide que REST "
           f"et ses messages sont {100 * (1 - pb_size / json_size):.0f} % plus légers.")
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

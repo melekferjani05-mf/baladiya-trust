@@ -180,3 +180,5 @@ On-chain settlement, actual ZK proof verification
 and PostgreSQL telemetry persistence are not yet validated.
 
 No real municipal funds are transferred.
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali -->

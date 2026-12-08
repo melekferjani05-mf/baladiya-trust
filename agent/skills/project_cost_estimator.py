@@ -58,4 +58,6 @@ class ProjectCostEstimator:
             "estimation_method": "SIMULATED_UNIT_COST",
             "requires_human_review": True
         }
- 
+
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

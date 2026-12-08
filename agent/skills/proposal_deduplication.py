@@ -139,3 +139,5 @@ class ProposalDeduplicator:
             )
 
         return result
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

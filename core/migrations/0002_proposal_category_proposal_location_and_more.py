@@ -49,3 +49,5 @@ class Migration(migrations.Migration):
             ],
         ),
     ]
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim

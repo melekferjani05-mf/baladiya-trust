@@ -58,3 +58,5 @@ Le serveur utilise IsolationForest (meilleur F1 sans connaître les seuils à l'
 Le serveur enregistre automatiquement dans `TelemetryReading` et `AnomalyAndForecastEvent` si la variable
 `DJANGO_SETTINGS_MODULE` est définie et que le chantier existe dans `ResourceNodePlot` (champ `node_code` = code du chantier).
 Sinon il fonctionne sans base de données.
+
+<!-- Baladiya-Trust - Technical responsibilities: Houmli Rawen -->

@@ -35,3 +35,5 @@ class IsAgentService(HasRole):
 
 class IsAuditorOrAdminOrAgent(HasRole):
     allowed_roles = (Role.REGIONAL_AUDITOR, Role.NATIONAL_ADMIN, Role.AGENT_SERVICE)
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim

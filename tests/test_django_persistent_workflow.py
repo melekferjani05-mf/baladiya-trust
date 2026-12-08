@@ -136,3 +136,5 @@ def test_proposal_mismatch_rejected(state):
         RuntimeError, match="Proposal mismatch"
     ):
         publish_result(client, state)
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Melek Ferjani

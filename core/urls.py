@@ -15,3 +15,5 @@ router.register("milestones", MilestoneViewSet)
 router.register("agent-results", AgentWorkflowResultViewSet)
 
 urlpatterns = router.urls
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Jebari Mootassem

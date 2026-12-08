@@ -86,3 +86,5 @@ class OnChainZKReceipt(models.Model):
     block_number = models.PositiveIntegerField()
     network_name = models.CharField(max_length=32, default="Foundry-Anvil-Local")
     is_verified_on_chain = models.BooleanField(default=True)
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim

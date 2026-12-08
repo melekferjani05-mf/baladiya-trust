@@ -125,3 +125,5 @@ def fetch_municipalities(token):
         raise DjangoAPIError("Invalid municipalities data.")
 
     return municipalities
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

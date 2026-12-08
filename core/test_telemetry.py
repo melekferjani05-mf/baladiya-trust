@@ -158,3 +158,5 @@ class TelemetryPersistenceTests(TransactionTestCase):
         self.assertEqual(
             ChantierTelemetryReading.objects.count(), 0
         )
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen

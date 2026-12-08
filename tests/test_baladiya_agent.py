@@ -698,3 +698,5 @@ def test_ml_conditional_workflow(
         assert "get_municipal_budget" in calls
         assert "calculate_quadratic_funding" in calls
         assert "__interrupt__" in result
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

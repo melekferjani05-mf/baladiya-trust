@@ -20,3 +20,5 @@ urlpatterns = [
     path("api/auth/refresh/", TokenRefreshView.as_view(), name="refresh"),
     path("api/v1/", include("core.urls")),
 ]
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Mohamed Khalil Jbali

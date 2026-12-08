@@ -164,3 +164,5 @@ class Command(BaseCommand):
             self.stdout.write(
                 "Notification worker stopped."
             )
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

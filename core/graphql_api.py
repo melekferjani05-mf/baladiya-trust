@@ -62,3 +62,5 @@ def graphql_endpoint(request):
         ]
 
     return Response(response)
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

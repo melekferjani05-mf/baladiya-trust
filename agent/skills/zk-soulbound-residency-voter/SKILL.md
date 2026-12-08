@@ -75,3 +75,5 @@ an explicit citizen voting operation.
 
 Do not use this skill as an automatic
 funding approval or settlement mechanism.
+
+<!-- Baladiya-Trust - Technical responsibilities: Melek Ferjani, Jebari Mootassem -->

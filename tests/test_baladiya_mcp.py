@@ -239,3 +239,5 @@ async def check_mcp_protocol():
 
 def test_real_mcp_connection():
     asyncio.run(check_mcp_protocol())
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

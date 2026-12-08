@@ -138,3 +138,5 @@ async def main():
 
 if __name__ == "__main__":
     asyncio.run(main())
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Melek Ferjani

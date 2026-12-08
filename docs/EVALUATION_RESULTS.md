@@ -108,3 +108,5 @@ python backend/tunisovereign_core/baladiya_ml.py
 - Forecast accuracy not independently measured.
 - No real municipal financial settlement.
 - Final dashboard and deployment integration pending.
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali -->

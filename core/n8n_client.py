@@ -103,3 +103,5 @@ def notify_blockchain_receipt(result):
     }
 
     return send_n8n_event(payload)
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

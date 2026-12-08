@@ -33,3 +33,5 @@ broadcast/
 # Docker local secrets
 /.env.docker
 !/.env.docker.example
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali

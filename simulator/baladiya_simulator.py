@@ -182,3 +182,5 @@ if __name__ == "__main__":
     os.makedirs("data", exist_ok=True)
     data.to_csv("data/baladiya_telemetry.csv", index=False)
     print("CSV écrit : data/baladiya_telemetry.csv")
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

@@ -87,3 +87,5 @@ def test_unknown_skill():
 
     with pytest.raises(ValueError):
         loader.activate_skill("unknown-skill")
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

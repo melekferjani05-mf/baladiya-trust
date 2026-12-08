@@ -94,3 +94,5 @@ PostgreSQL integration tests are opt-in.
 
 Do not modify the original professor starter files
 without coordinating with the development team.
+
+<!-- Baladiya-Trust - Technical responsibilities: Melek Ferjani -->

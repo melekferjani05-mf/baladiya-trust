@@ -98,3 +98,5 @@ if __name__ == "__main__":
     }
     out = run_sovereign_agent_loop(sample_state)
     print(out["final_explanation"])
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

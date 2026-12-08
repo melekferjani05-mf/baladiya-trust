@@ -21,3 +21,5 @@ class Migration(migrations.Migration):
             field=models.JSONField(blank=True, default=dict),
         ),
     ]
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim, Jebari Mootassem

@@ -50,3 +50,5 @@ message EvaluationResponse {
   double anomaly_score   = 5;  // score IsolationForest (plus bas = plus anormal)
   double avancement_prevu_7j = 6;  // prévision d'avancement dans 7 jours (%)
 }
+
+// Baladiya-Trust - Technical responsibilities: Houmli Rawen

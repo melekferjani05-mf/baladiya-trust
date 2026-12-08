@@ -60,3 +60,5 @@ Tu dois pouvoir répondre **sans lire** et modifier le code en direct. Relis cha
 - **Exercice 1 :** passer `ACCESS_TOKEN_LIFETIME` à 5 minutes dans `settings.py`, puis relancer `python manage.py test core`. Remettre 30 minutes ensuite.
 - **Exercice 2 :** dans `ProposalViewSet.get_permissions`, retirer `"update"` de la liste qui utilise `IsAuditorOrAdmin`, puis relancer les tests. Remettre ensuite.
 - **Exercice 3 :** ajouter `phone = models.CharField(max_length=20, blank=True, default="")` dans `Municipality`, puis lancer `makemigrations` et `migrate`.
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali -->

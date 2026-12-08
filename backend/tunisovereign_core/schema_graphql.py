@@ -356,3 +356,5 @@ class Query:
 
 
 schema = strawberry.Schema(query=Query)
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

@@ -60,3 +60,5 @@ executed successfully.
 - No real financial transfers are performed.
 - Exactly-once email delivery is not guaranteed.
 - Dependency deprecation warnings remain non-blocking.
+
+<!-- Baladiya-Trust - Technical responsibilities: Gmati Chaim, Houmli Rawen, Melek Ferjani, Jebari Mootassem, Mohamed Khalil Jbali -->

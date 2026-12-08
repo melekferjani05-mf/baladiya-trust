@@ -134,3 +134,5 @@ def test_budget_never_exceeded(skill):
 
     assert result["total_allocated_matching"] <= 333.33
     assert result["remaining_budget"] >= 0
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

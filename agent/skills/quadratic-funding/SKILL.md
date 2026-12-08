@@ -95,3 +95,5 @@ The current self-correction workflow handles one project.
 ## Tests
 
     python -m pytest tests/test_quadratic_funding.py -v
+
+<!-- Baladiya-Trust - Technical responsibilities: Melek Ferjani -->

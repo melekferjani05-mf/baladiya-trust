@@ -112,3 +112,5 @@ def test_voice_to_proposal(transcriber, audio_file, client):
     assert result["category"] == "ROADS"
     assert result["analysis_method"] == "GROQ_LLM"
     assert result["fallback_used"] is False
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

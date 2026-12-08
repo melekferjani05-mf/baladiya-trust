@@ -123,3 +123,5 @@ class QuadraticFundingMathSkill:
             "budget_limited": budget_limited,
             "projects": results
         }
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

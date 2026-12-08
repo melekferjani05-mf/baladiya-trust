@@ -129,3 +129,5 @@ class Migration(migrations.Migration):
             constraint=models.UniqueConstraint(fields=('proposal', 'voter'), name='one_vote_per_citizen'),
         ),
     ]
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim

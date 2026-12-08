@@ -56,3 +56,5 @@ if __name__ == "__main__":
     print(f"Injected critical anomaly packets (<35% moisture): {len(anomalies)}")
     if anomalies:
         print("Sample critical packet:", anomalies[0])
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

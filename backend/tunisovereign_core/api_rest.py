@@ -163,3 +163,5 @@ def darja_intent_webhook(request):
         "final_explanation": "",
     })
     return Response(state_out, status=status.HTTP_200_OK)
+
+# Baladiya-Trust - Technical responsibilities: Gmati Chaim

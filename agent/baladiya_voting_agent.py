@@ -141,3 +141,5 @@ def build_baladiya_voting_agent():
     graph.add_edge("residency_voting", END)
 
     return graph.compile()
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani, Jebari Mootassem

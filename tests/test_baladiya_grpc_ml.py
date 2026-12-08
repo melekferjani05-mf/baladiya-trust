@@ -102,3 +102,5 @@ def test_grpc_stream_et_unary():
             assert rep.status in ("NORMAL", "ANOMALIE")
     finally:
         srv.stop(0)
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

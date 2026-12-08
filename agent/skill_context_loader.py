@@ -182,3 +182,5 @@ if __name__ == "__main__":
 
     print("Characters:", len(funding_context))
     pprint(loader.get_loaded_skills())
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

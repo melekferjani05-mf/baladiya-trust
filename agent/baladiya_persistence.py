@@ -49,3 +49,5 @@ if __name__ == "__main__":
         )
     else:
         asyncio.run(initialize_database())
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani, Mohamed Khalil Jbali

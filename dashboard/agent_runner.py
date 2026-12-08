@@ -221,3 +221,5 @@ def resume_workflow(token, thread_id):
         )
 
     return result
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani, Mohamed Khalil Jbali

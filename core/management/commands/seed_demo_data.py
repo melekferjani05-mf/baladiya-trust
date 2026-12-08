@@ -139,3 +139,5 @@ class Command(BaseCommand):
         self.stdout.write(
             f"Votes: {proposal.votes.count()}"
         )
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

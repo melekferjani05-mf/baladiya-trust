@@ -169,3 +169,5 @@ class N8NTests(SimpleTestCase):
         self.assertEqual(
             payload["allocated_amount"], "1500"
         )
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali

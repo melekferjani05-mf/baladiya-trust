@@ -209,3 +209,5 @@ def test_progressive_context_in_groq_prompt():
 
     assert result["fallback_used"] is False
 
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani

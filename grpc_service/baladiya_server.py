@@ -215,3 +215,5 @@ if __name__ == "__main__":
     srv.start()
     log.info("Serveur gRPC Baladiya-Trust démarré sur le port %d (Ctrl+C pour arrêter)", port)
     srv.wait_for_termination()
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

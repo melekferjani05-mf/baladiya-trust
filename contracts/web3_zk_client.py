@@ -312,3 +312,5 @@ if __name__ == "__main__":
     )
     print("\n[3] Audit de vérification on-chain :")
     print(json.dumps(audit_res, indent=2))
+
+# Baladiya-Trust - Technical responsibilities: Jebari Mootassem

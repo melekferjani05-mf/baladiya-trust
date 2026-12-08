@@ -89,3 +89,5 @@ class ZKContractSettlementSkill:
             allocated_units=int(approved_units),
             max_quota_units=int(max_quota),
         )
+
+# Baladiya-Trust - Technical responsibilities: Melek Ferjani, Jebari Mootassem

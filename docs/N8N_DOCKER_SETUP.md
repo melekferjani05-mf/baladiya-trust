@@ -75,3 +75,5 @@ Existing eligible blockchain receipts may be notified.
 - Blockchain transactions use a local Anvil test network.
 - No real financial transfer is performed.
 - Docker integration requires runtime validation.
+
+<!-- Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali -->

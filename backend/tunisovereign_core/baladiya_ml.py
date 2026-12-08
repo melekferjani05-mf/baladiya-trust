@@ -231,3 +231,5 @@ if __name__ == "__main__":
     serie = df[df["chantier_code"] == code].sort_values("jour")["avancement_pct"].tolist()[:30]
     print(f"\nPrévision {code} : avancement jour 29 = {serie[-1]:.1f} % "
           f"-> prévu à +7 jours = {forecast_avancement(serie):.1f} %")
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

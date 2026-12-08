@@ -54,3 +54,5 @@ def main(target: str = "localhost:50051"):
 
 if __name__ == "__main__":
     main(os.getenv("GRPC_TARGET", "localhost:50051"))
+
+# Baladiya-Trust - Technical responsibilities: Houmli Rawen

@@ -74,3 +74,5 @@ def receive_telemetry_events(token, after_id=None):
         "last_id": cursor,
         "events": events
     }
+
+# Baladiya-Trust - Technical responsibilities: Mohamed Khalil Jbali
